@@ -1177,3 +1177,11 @@ no promotion, so the copy is a raw `daddu`/`sd`.
 Example: src/SLES_539.74/func_002937C0.cpp
 Solved: func_002937C0 (1st try, 2026-11-03, Opus; Qwen at score 1 with s64 params)
 
+## Empty stub spilling all eight arg registers `sd $a0..$t3` at 0x0..0x38 of a 0x40 frame: C++ `void f(...)`
+Sign: `addiu $sp,-0x40; sd $a0,0($sp) ... sd $t3,0x38($sp); jr $ra; addiu $sp,0x40` (a stripped
+debug print). C `void f(const char *fmt, ...)` keeps `$a0` in a register and gives a 0x50 frame
+spilling only `$a1..$t3`. Fix: a `.cpp` with `extern "C" { void DebugPrintf(...) { } }`: no named
+parameter, so `$a0` is spilled too.
+Example: src/SLES_539.74/DebugPrintf.cpp
+Solved: DebugPrintf (2nd try, 2026-12-18, Opus sprint)
+
