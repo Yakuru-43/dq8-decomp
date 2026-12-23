@@ -1243,3 +1243,13 @@ Fix: `u8 f(...) { return a <= b ? 1 : 0; }`: the `int` arms bring the `andi` bac
 Example: src/SLES_539.74/func_00327590.cpp
 Solved: func_00327590 (3rd try, 2026-12-23, Opus sprint)
 
+## A field loaded into `$v0` for a test (`lw; sltu; xori 0x1; bnez`) and loaded again into `$a1` for the call: a handle class passed by value
+Sign: `lw $v0,N($a1); sltu $v0,$zero,$v0; xori $v0,$v0,0x1; bnez $v0` with `daddu $s0,$a1` in the delay
+slot, then `lw $a1,N($s0)` in the `jal` slot. Yours loads the field once into `$a1` and has
+`nop` in both slots (or an extra `andi 0xFF`), whatever the test or the `u32` getter looks like.
+Fix (.cpp): the field is a 4-byte class, `struct Handle { u32 id; bool IsNull() const { return !(0 < id); } };`,
+the callee takes `Handle` by value: `if (!s->handle.IsNull()) { ... f(p, s->handle); s->handle.id = 0; }`.
+By value is what brings the second load; `!IsNull()` keeps the `xori` (`IsValid() == false` drops it).
+Example: src/SLES_539.74/func_00281710.cpp
+Solved: func_00281710 (3rd try, 2026-12-23, Opus sprint; 7 forms with a `u32` parameter had failed before)
+
