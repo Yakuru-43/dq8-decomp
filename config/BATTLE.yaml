@@ -182,6 +182,7 @@ segments:
       - [0xCB30, asm, text_46B7F0]
       - [0xCC90, c, func_0046B950]
       - [0xCCA0, asm, text_46B960]
+      - [0xCF60, c, func_0046BC20]
       - [0xCF80, c, func_0046BC40]
       - [0xCF90, c, func_0046BC50]
       - [0xCFA0, c, func_0046BC60]
