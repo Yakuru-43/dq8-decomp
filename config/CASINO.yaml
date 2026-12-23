@@ -36,6 +36,7 @@ segments:
     bss_size: 0x1380
     subsegments:
       - [0x0, asm, text_45ECC0]
+      - [0x40, c, func_0045ED00]
       - [0x50, c, func_0045ED10]
       - [0x230, c, func_0045EEF0]
       - [0x270, asm, text_45EF30]
