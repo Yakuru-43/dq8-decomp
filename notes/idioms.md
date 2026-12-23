@@ -1253,3 +1253,12 @@ By value is what brings the second load; `!IsNull()` keeps the `xori` (`IsValid(
 Example: src/SLES_539.74/func_00281710.cpp
 Solved: func_00281710 (3rd try, 2026-12-23, Opus sprint; 7 forms with a `u32` parameter had failed before)
 
+## Copy loop with the counter decrement between the load and the store (`lq; addiu $a2,-1; sq`): `count--` is the first statement of the body
+Sign: reorder-only diff in a `b <test>` ... `bgez $a2` copy loop with `addiu $a2,$a2,-0x1` both in the
+entry `b` slot and in the body. The original decrements right after the load; yours, written as
+`while (--count >= 0) { *dst++ = *src++; }`, decrements last, just before the `bgez`.
+Fix: `count--; while (count >= 0) { count--; *dst = *src; src++; dst++; }`. The pointer bumps come out
+in statement order (`src` then `dst` here).
+Example: src/SLES_539.74/func_0014D5D0.c
+Solved: func_0014D5D0 (2nd try, 2026-12-23, Opus sprint)
+
