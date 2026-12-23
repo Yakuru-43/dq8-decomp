@@ -136,6 +136,8 @@ segments:
       - [0x6E10, c, func_00465AD0]
       - [0x6E20, c, func_00465AE0]
       - [0x6EB0, asm, text_465B70]
+      - [0x7060, c, func_00465D20]
+      - [0x7080, asm, text_465D40]
       - [0x7160, c, func_00465E20]
       - [0x7170, c, func_00465E30]
       - [0x7180, c, func_00465E40]
