@@ -871,7 +871,7 @@ segments:
       - [0x6D130, asm, game_16D130]
       - [0x6D540, c, func_0016D540]
       - [0x6D580, c, func_0016D580]
-      - [0x6D5B0, asm, game_16D5B0]
+      - [0x6D5B0, cpp, func_0016D5B0]
       - [0x6D5F0, c, func_0016D5F0]
       - [0x6D620, asm, game_16D620]
       - [0x6DF60, c, func_0016DF60]
