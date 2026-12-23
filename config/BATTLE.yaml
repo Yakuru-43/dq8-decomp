@@ -390,6 +390,7 @@ segments:
       - [0x1FCA0, c, func_0047E960]
       - [0x1FCB0, c, func_0047E970]
       - [0x1FCD0, asm, text_47E990]
+      - [0x207C0, c, func_0047F480]
       - [0x207E0, c, func_0047F4A0]
       - [0x208A0, asm, text_47F560]
       - [0x20C80, c, func_0047F940]
