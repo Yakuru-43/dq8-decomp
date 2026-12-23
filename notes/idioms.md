@@ -1225,3 +1225,13 @@ Fix: CodeWarrior does not fold the arms of a `switch`:
 Example: src/SLES_539.74/func_001ABD90.c
 Solved: func_001ABD90 (7th try, 2026-12-23, Opus sprint)
 
+## Call wrapper that stores an argument register in a local slot (`sw $a1,0x1C($sp)` in the `jal` slot) nobody reads: a local union built from a raw `u32`, passed by value
+Sign: a frame of 0x20 for a wrapper that could tail-call, one `sw $aN,0x1C($sp)` of an incoming
+argument, no reload, the same `$aN` still passed on. It looks like a stack-passed 5th argument, but a
+5th argument goes in `$t0`. The callee takes a 4-byte `{ u16 index; u16 key; }` handle.
+Fix: `typedef union { u32 raw; struct { u16 index; u16 key; } part; } EntryId;`, the wrapper takes
+`u32 raw`, then `EntryId id; id.raw = raw; f(obj, id, 0x14);`. CW forwards the register and keeps the store.
+Example: src/SLES_539.74/func_00271090.c
+Solved: func_00271090 (1st try, 2026-12-23, Opus sprint; 7 five-argument forms had failed before).
+Not tried: func_002710B0, the same asm with `$a2 = 4`.
+
