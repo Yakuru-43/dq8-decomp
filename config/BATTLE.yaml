@@ -315,6 +315,8 @@ segments:
       - [0x1BA80, asm, text_47A740]
       - [0x1BAE0, c, func_0047A7A0]
       - [0x1BB00, asm, text_47A7C0]
+      - [0x1BC50, c, func_0047A910]
+      - [0x1BC70, asm, text_47A930]
       - [0x1BE30, c, func_0047AAF0]
       - [0x1BEE0, asm, text_47ABA0]
       - [0x1C0F0, c, func_0047ADB0]
