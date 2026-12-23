@@ -1201,3 +1201,11 @@ grep in `asm/` that the second label is unreferenced, and `git rm` the second fi
 Example: src/CASINO/func_00461BE0.c (absorbed func_00461BF0)
 Solved: func_00461BE0 (1st try, 2026-12-23, Opus sprint)
 
+## `void` handle wrapper: `sltu $v1,$zero,$a0; beqz $v1,<epi>; nop; jal f; nop`: early return on `== false`
+Sign: the `void` sibling of the `if ((obj != 0) != false) return f(obj); return 0;` wrappers. The test
+result sits in `$v1` and the call is inline. Mine, `if ((obj != 0) != false) { f(obj); }`, gives
+`bnez` to an out-of-line call with a `b` back (56 vs 44 bytes).
+Fix (.cpp): `if ((obj != 0) == false) { return; } f(obj, a, b);`.
+Example: src/SLES_539.74/func_00341C70.cpp
+Solved: func_00341C70 (2nd try, 2026-12-23, Opus sprint)
+
