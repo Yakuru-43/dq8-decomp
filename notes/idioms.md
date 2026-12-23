@@ -1217,3 +1217,11 @@ diff is register-only, check first whether what is left in `$v0` at `jr $ra` is 
 Example: src/SLES_539.74/func_0013F0B0.c
 Solved: func_0013F0B0 (1st try, 2026-12-23, Opus sprint; 9 `void` spellings had failed before)
 
+## `beql $v0,$zero,<ret>; addiu $v0,$zero,1; b <ret>; daddu $v0,$zero,$zero` where mine folds to `xor/sltiu` or `sltu/xori`: a `switch` on the value
+Sign: a leaf returning 1 or 0 on `x == 0` keeps a real branch per result. Every `if`/`else`, ternary,
+early-return or inline-helper spelling is folded into `xor; sltiu 1` (or `sltu; xori 1`), 4 B short.
+Fix: CodeWarrior does not fold the arms of a `switch`:
+`switch (slot->state) { case 0: return 1; default: return 0; }`.
+Example: src/SLES_539.74/func_001ABD90.c
+Solved: func_001ABD90 (7th try, 2026-12-23, Opus sprint)
+
