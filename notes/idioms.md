@@ -1185,3 +1185,10 @@ parameter, so `$a0` is spilled too.
 Example: src/SLES_539.74/DebugPrintf.cpp
 Solved: DebugPrintf (2nd try, 2026-12-18, Opus sprint)
 
+## Setter leaf storing a constant from `$v0` where yours uses `$a0`: it also returns that constant
+Sign: `lw $v1,%gp_rel(G); addiu $v0,$zero,1; jr $ra; sw/sb $v0,N($v1)`, looks `void`, but the
+`void` C puts the constant in `$a0` (score 2, register-only).
+Fix: `s32 f(void) { G->field = 1; return 1; }`: the stored constant and the return value share `$v0`.
+Example: src/SLES_539.74/func_001C0480.c
+Solved: func_0019B750 func_001C0480 func_001C28B0 (2nd try, 2026-12-23, Opus sprint)
+
