@@ -2376,6 +2376,8 @@ segments:
       - [0xF6FF0, asm, game_1F6FF0]
       - [0xF7090, c, func_001F7090]
       - [0xF70D0, asm, game_1F70D0]
+      - [0xF7590, c, func_001F7590]
+      - [0xF75C0, asm, game_1F75C0]
       - [0xF77A0, c, func_001F77A0]
       - [0xF77B0, c, func_001F77B0]
       - [0xF77C0, c, func_001F77C0]
