@@ -209,6 +209,7 @@ segments:
       - [0xFEF0, asm, text_46EBB0]
       - [0x10170, c, func_0046EE30]
       - [0x10190, asm, text_46EE50]
+      - [0x12000, c, func_00470CC0]
       - [0x12020, c, func_00470CE0]
       - [0x12030, c, func_00470CF0]
       - [0x12040, c, func_00470D00]
