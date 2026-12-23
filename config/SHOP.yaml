@@ -157,7 +157,7 @@ segments:
       - [0x7260, c, func_00465F20]
       - [0x7270, asm, text_465F30]
       - [0x79C0, c, func_00466680]
-      - [0x79F0, asm, text_4666B0]
+      - [0x79F0, c, func_004666B0]
       - [0x7A10, c, func_004666D0]
       - [0x7AB0, c, func_00466770]
       - [0x7AC0, c, func_00466780]
