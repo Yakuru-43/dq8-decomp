@@ -1192,3 +1192,12 @@ Fix: `s32 f(void) { G->field = 1; return 1; }`: the stored constant and the retu
 Example: src/SLES_539.74/func_001C0480.c
 Solved: func_0019B750 func_001C0480 func_001C28B0 (2nd try, 2026-12-23, Opus sprint)
 
+## A 16-byte "function" with no `jr $ra`: the first half of the next one, already "matched" on its own
+Sign: the asm region ends without `jr`/`j` (`sw $zero,0($a0); daddu $v0,$a0,$zero; sw; sw`) and the
+function right after it is a matched leaf on the same `$a0` that nothing calls or points to.
+Fix: write both as one function over both ranges (here a constructor returning `this`), check with
+grep in `asm/` that the second label is unreferenced, and `git rm` the second file. Then
+`make split && make -j`: gen_configs.py redoes the yaml lines.
+Example: src/CASINO/func_00461BE0.c (absorbed func_00461BF0)
+Solved: func_00461BE0 (1st try, 2026-12-23, Opus sprint)
+
