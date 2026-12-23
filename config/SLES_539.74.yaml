@@ -381,7 +381,7 @@ segments:
       - [0x4D430, c, func_0014D430]
       - [0x4D450, c, func_0014D450]
       - [0x4D470, c, func_0014D470]
-      - [0x4D490, asm, game_14D490]
+      - [0x4D490, cpp, func_0014D490]
       - [0x4D4B0, c, func_0014D4B0]
       - [0x4D510, c, func_0014D510]
       - [0x4D530, c, func_0014D530]
