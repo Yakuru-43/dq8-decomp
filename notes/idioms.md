@@ -1235,3 +1235,11 @@ Example: src/SLES_539.74/func_00271090.c
 Solved: func_00271090 (1st try, 2026-12-23, Opus sprint; 7 five-argument forms had failed before).
 Not tried: func_002710B0, the same asm with `$a2 = 4`.
 
+## Float compare returned from a `.cpp` leaf, only the final `andi $v0,$v0,0xFF` missing: `u8` return and `? 1 : 0`
+Sign: `c.le.s; bc1t; addiu $v0,$zero,1; daddu $v0,$zero,$zero`, then `andi $v0,$v0,0xFF` in the
+epilogue; yours is one word short. In C++ the compare is already a `bool`, so `return a <= b;` is
+not masked, with a `bool` or a `u8` return type.
+Fix: `u8 f(...) { return a <= b ? 1 : 0; }`: the `int` arms bring the `andi` back.
+Example: src/SLES_539.74/func_00327590.cpp
+Solved: func_00327590 (3rd try, 2026-12-23, Opus sprint)
+
