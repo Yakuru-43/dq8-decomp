@@ -362,6 +362,8 @@ segments:
       - [0x4BC10, asm, game_14BC10]
       - [0x4C290, c, func_0014C290]
       - [0x4C310, asm, game_14C310]
+      - [0x4C640, cpp, func_0014C640]
+      - [0x4C660, asm, game_14C660]
       - [0x4CCF0, c, func_0014CCF0]
       - [0x4CD10, asm, game_14CD10]
       - [0x4CD60, c, func_0014CD60]
