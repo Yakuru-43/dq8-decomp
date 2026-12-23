@@ -1271,3 +1271,13 @@ Fix (plain C): `s32 running = a < b; if (!running) { ...; return 0; } ...; retur
 Example: src/SLES_539.74/func_001A4A90.c
 Solved: func_001A4A90 func_001A4BB0 (5th try, 2026-12-23, Opus sprint)
 
+## Range check whose two arms both return 0 (`b; daddu $v0,$zero,$zero` then `daddu $v0,$zero,$zero`), mine folds to `bltzl`: a dead test inside the arm
+Sign: `bltz idx; nop; slti $at,idx,N; beqz $at; nop; b <ret>; v0 = 0; v0 = 0`, 40 B. Two plain
+`return 0;` merge and the `slti` goes away (20 B); a `switch` with only `default:`, a result local or an
+inline helper returning 0 fold the same way.
+Fix: test the element inside the range check, as the siblings do, with both outcomes returning 0:
+`if (slots[index].state != 0) { return 0; } return 0;`. The load and its branch are removed, but too
+late for the outer arms to merge.
+Example: src/SLES_539.74/func_001AC0F0.c
+Solved: func_001AC0F0 (6th try, 2026-12-23, Opus sprint)
+
