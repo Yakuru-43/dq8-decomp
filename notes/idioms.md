@@ -1209,3 +1209,11 @@ Fix (.cpp): `if ((obj != 0) == false) { return; } f(obj, a, b);`.
 Example: src/SLES_539.74/func_00341C70.cpp
 Solved: func_00341C70 (2nd try, 2026-12-23, Opus sprint)
 
+## Pointer bump leaf that loads the old value into `$v0` and never touches it again: it returns the old pointer
+Sign: `lw $v0,N($a0); sll $v1,$a1,4; addu $v1,$v0,$v1; jr $ra; sw $v1,N($a0)`, looks `void`, but the
+`void` C loads into `$v1` and shifts `$a1` in place (score 3, register-only, whatever the spelling).
+Fix: an allocator: `u128 *start = w->wp; w->wp = start + count; return start;`. In any leaf whose
+diff is register-only, check first whether what is left in `$v0` at `jr $ra` is a return value.
+Example: src/SLES_539.74/func_0013F0B0.c
+Solved: func_0013F0B0 (1st try, 2026-12-23, Opus sprint; 9 `void` spellings had failed before)
+
