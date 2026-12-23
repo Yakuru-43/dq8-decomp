@@ -1262,3 +1262,12 @@ in statement order (`src` then `dst` here).
 Example: src/SLES_539.74/func_0014D5D0.c
 Solved: func_0014D5D0 (2nd try, 2026-12-23, Opus sprint)
 
+## `slt $v0,a,b; bnel $v0,$zero,<far>` with the false arm inline, mine `slt $at; beql $at,$zero`: an `s32` compare local tested with `!`
+Sign: a two-way `a < b` where both arms return. The original keeps the compare in `$v0` (not `$at`),
+the `a >= b` arm falls through inline and the `a < b` arm is at the tail, its first instruction in the
+`bnel` slot. `if (a >= b) {...}` gives `slt $at; beql $at` with the arms the other way round; in C++,
+`(a < b) == false` and `!= false` fix the register but not the arms; `bool r = a < b; if (r)` fixes neither.
+Fix (plain C): `s32 running = a < b; if (!running) { ...; return 0; } ...; return 1;`
+Example: src/SLES_539.74/func_001A4A90.c
+Solved: func_001A4A90 func_001A4BB0 (5th try, 2026-12-23, Opus sprint)
+
