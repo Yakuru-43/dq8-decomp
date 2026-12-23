@@ -2647,7 +2647,7 @@ segments:
       - [0x107AF0, c, func_00207AF0]
       - [0x107B00, c, func_00207B00]
       - [0x107B20, c, func_00207B20]
-      - [0x107B40, asm, game_207B40]
+      - [0x107B40, c, func_00207B40]
       - [0x107B70, c, func_00207B70]
       - [0x107B80, c, func_00207B80]
       - [0x107BB0, c, func_00207BB0]
