@@ -5879,7 +5879,7 @@ segments:
       - [0x242210, cpp, func_00342210]
       - [0x242240, cpp, func_00342240]
       - [0x242270, cpp, func_00342270]
-      - [0x2422A0, asm, game_3422A0]
+      - [0x2422A0, cpp, func_003422A0]
       - [0x2422C0, cpp, func_003422C0]
       - [0x2422F0, cpp, func_003422F0]
       - [0x242320, asm, game_342320]
