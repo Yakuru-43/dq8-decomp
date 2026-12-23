@@ -1483,7 +1483,7 @@ segments:
       - [0xA8D60, c, func_001A8D60]
       - [0xA8D70, c, func_001A8D70]
       - [0xA8D80, c, func_001A8D80]
-      - [0xA8D90, asm, game_1A8D90]
+      - [0xA8D90, c, func_001A8D90]
       - [0xA8DC0, c, func_001A8DC0]
       - [0xA8DD0, c, func_001A8DD0]
       - [0xA8DE0, asm, game_1A8DE0]
