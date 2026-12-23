@@ -337,6 +337,8 @@ segments:
       - [0x4A770, c, func_0014A770]
       - [0x4A7A0, c, func_0014A7A0]
       - [0x4A7E0, asm, game_14A7E0]
+      - [0x4A810, c, func_0014A810]
+      - [0x4A840, asm, game_14A840]
       - [0x4AA80, cpp, func_0014AA80]
       - [0x4AB20, asm, game_14AB20]
       - [0x4ABA0, c, func_0014ABA0]
