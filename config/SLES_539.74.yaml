@@ -1443,6 +1443,7 @@ segments:
       - [0xA4BE0, asm, game_1A4BE0]
       - [0xA4CC0, c, func_001A4CC0]
       - [0xA4CF0, asm, game_1A4CF0]
+      - [0xA4D70, c, func_001A4D70]
       - [0xA4DA0, c, func_001A4DA0]
       - [0xA4DB0, c, func_001A4DB0]
       - [0xA4DC0, c, func_001A4DC0]
