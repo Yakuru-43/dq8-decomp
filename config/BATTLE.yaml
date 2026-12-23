@@ -368,6 +368,8 @@ segments:
       - [0x1E710, c, func_0047D3D0]
       - [0x1E7C0, c, func_0047D480]
       - [0x1E7D0, asm, text_47D490]
+      - [0x1EC20, c, func_0047D8E0]
+      - [0x1EC40, asm, text_47D900]
       - [0x1F1E0, c, func_0047DEA0]
       - [0x1F1F0, c, func_0047DEB0]
       - [0x1F240, asm, text_47DF00]
