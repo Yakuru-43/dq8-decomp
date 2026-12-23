@@ -5753,6 +5753,8 @@ segments:
       - [0x23E980, c, func_0033E980]
       - [0x23E9B0, c, func_0033E9B0]
       - [0x23E9E0, asm, game_33E9E0]
+      - [0x23EBB0, c, func_0033EBB0]
+      - [0x23EBD0, asm, game_33EBD0]
       - [0x23F450, c, func_0033F450]
       - [0x23F490, c, func_0033F490]
       - [0x23F4D0, c, func_0033F4D0]
