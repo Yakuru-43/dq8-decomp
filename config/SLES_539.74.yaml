@@ -1259,7 +1259,7 @@ segments:
       - [0x90850, c, func_00190850]
       - [0x908A0, asm, game_1908A0]
       - [0x90A10, c, func_00190A10]
-      - [0x90A60, asm, game_190A60]
+      - [0x90A60, c, func_00190A60]
       - [0x90AA0, c, func_00190AA0]
       - [0x90AB0, cpp, func_00190AB0]
       - [0x90B90, c, func_00190B90]
