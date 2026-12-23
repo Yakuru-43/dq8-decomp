@@ -5852,7 +5852,7 @@ segments:
       - [0x240CB0, asm, game_340CB0]
       - [0x240E10, cpp, func_00340E10]
       - [0x240E30, cpp, func_00340E30]
-      - [0x240E50, asm, game_340E50]
+      - [0x240E50, cpp, func_00340E50]
       - [0x240E70, cpp, func_00340E70]
       - [0x240E90, asm, game_340E90]
       - [0x2419A0, cpp, func_003419A0]
