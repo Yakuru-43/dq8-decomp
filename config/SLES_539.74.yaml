@@ -1359,6 +1359,7 @@ segments:
       - [0x9A110, c, func_0019A110]
       - [0x9A150, c, func_0019A150]
       - [0x9A1A0, asm, game_19A1A0]
+      - [0x9A220, c, func_0019A220]
       - [0x9A250, c, func_0019A250]
       - [0x9A260, c, func_0019A260]
       - [0x9A290, c, func_0019A290]
