@@ -929,6 +929,7 @@ segments:
       - [0x735B0, c, func_001735B0]
       - [0x735C0, c, func_001735C0]
       - [0x735D0, asm, game_1735D0]
+      - [0x74560, c, func_00174560]
       - [0x74580, c, func_00174580]
       - [0x745A0, asm, game_1745A0]
       - [0x749A0, c, func_001749A0]
