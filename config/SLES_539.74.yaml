@@ -1042,6 +1042,8 @@ segments:
       - [0x81780, asm, game_181780]
       - [0x81B80, c, func_00181B80]
       - [0x81BA0, asm, game_181BA0]
+      - [0x81C70, c, func_00181C70]
+      - [0x81CA0, asm, game_181CA0]
       - [0x81CE0, c, func_00181CE0]
       - [0x81D30, asm, game_181D30]
       - [0x81D80, c, func_00181D80]
