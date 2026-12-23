@@ -3801,6 +3801,7 @@ segments:
       - [0x17B600, c, func_0027B600]
       - [0x17B670, c, func_0027B670]
       - [0x17B750, asm, game_27B750]
+      - [0x17B850, c, func_0027B850]
       - [0x17B870, c, func_0027B870]
       - [0x17B8A0, c, func_0027B8A0]
       - [0x17B8B0, c, func_0027B8B0]
