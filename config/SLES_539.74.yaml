@@ -2085,7 +2085,7 @@ segments:
       - [0xE4000, c, func_001E4000]
       - [0xE4060, asm, game_1E4060]
       - [0xE4090, c, func_001E4090]
-      - [0xE40A0, asm, game_1E40A0]
+      - [0xE40A0, c, func_001E40A0]
       - [0xE40C0, c, func_001E40C0]
       - [0xE40D0, c, func_001E40D0]
       - [0xE40E0, c, func_001E40E0]
