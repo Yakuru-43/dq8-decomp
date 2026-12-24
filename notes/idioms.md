@@ -1346,3 +1346,19 @@ addiu` (score 2); the original has `beql` with the zeroing in the delay slot.
 Fix: make the part a member: `return work != NULL ? &work->part : NULL;`.
 Example: src/SLES_539.74/func_00181460.cpp
 Solved: func_00181460 (3rd try, 2026-12-24, Opus sprint)
+
+## Range check returning 0 everywhere that still loads the element (`lw; beql $v0,$zero,<ret>; v0 = 0; b <ret>; v0 = 0`): a `switch` whose cases both return 0
+Sign: the 64 B sibling of the "dead test inside the arm" entry: the element load and its branch are
+kept although every path returns 0. An `if` there loses the load (func_001AC0F0, 40 B).
+Fix: `switch (slots[index].state) { case 0: return 0; default: return 0; }` inside the range check.
+Example: src/SLES_539.74/func_001ABAD0.c
+Solved: func_001ABAD0 (1st try, 2026-12-24, Opus sprint)
+
+## Virtual call on a call result, `daddu $a0,$v0,$zero` right after the vptr load and the float constant built in `$v0`: put the object in a local
+Sign: `jal f; lw $t9,N($v0); daddu $a0,$v0,$zero; lw $t9,S($t9); lui $v0; mtc1 $v0,$f12; jalr $t9; nop`.
+The chained `f()->method(1.0f)` builds the constant in `$v1` first and copies `$a0` in the `jalr`
+delay slot, one word shorter.
+Fix (.cpp): `Object *obj = f(); obj->method(1.0f);`. With no argument the chained call matches
+(src/SLES_539.74/func_001B9C30.cpp).
+Example: src/SLES_539.74/func_001BBB40.cpp
+Solved: func_001BBB40 (2nd try, 2026-12-24, Opus sprint)
