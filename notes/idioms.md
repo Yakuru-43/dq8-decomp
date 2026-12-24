@@ -1537,3 +1537,11 @@ elements and an `s32` parameter, both `items[i] == item` and `item == items[i]` 
 Fix: type the array `void **items` and the parameter `void *item`, and write `items[i] == item`.
 Example: src/SLES_539.74/func_001F6F60.c
 Solved: func_001F6F60 (3rd try, 2026-12-24, Opus sprint)
+
+## `dsll32 0; dsra32 0` after an `addu` of two words and again before the `sw`, missing in yours: an `s64` local
+Sign: add-and-clamp leaf on an `s32` field, `lw; addu; dsll32; dsra32; bltzl; ...; dsll32; dsra32; sw`. With an
+`s32` local yours is 16 B short: the pairs are the widening to 64 bits and the narrowing back.
+Fix: `s64 exp = owner->exp + delta;`, clamp it, `owner->exp = exp;`. Write the upper test `exp > 0xFFFFFF`;
+`exp >= 0x1000000` puts the compare in `$v0` instead of `$at` and moves the value to `$v1`.
+Example: src/SLES_539.74/func_002079D0.c
+Solved: func_002079D0 (3rd try, 2026-12-24, Opus sprint)
