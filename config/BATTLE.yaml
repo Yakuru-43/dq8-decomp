@@ -423,6 +423,8 @@ segments:
       - [0x210C0, c, func_0047FD80]
       - [0x21140, c, func_0047FE00]
       - [0x211C0, asm, text_47FE80]
+      - [0x21540, c, func_00480200]
+      - [0x21570, asm, text_480230]
       - [0x21790, c, func_00480450]
       - [0x21840, c, func_00480500]
       - [0x218A0, asm, text_480560]
