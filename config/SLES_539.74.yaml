@@ -4515,7 +4515,7 @@ segments:
       - [0x1BD510, asm, game_2BD510]
       - [0x1BD730, c, func_002BD730]
       - [0x1BD790, c, func_002BD790]
-      - [0x1BD7A0, asm, game_2BD7A0]
+      - [0x1BD7A0, c, func_002BD7A0]
       - [0x1BD7E0, c, func_002BD7E0]
       - [0x1BD7F0, c, func_002BD7F0]
       - [0x1BD800, c, func_002BD800]
