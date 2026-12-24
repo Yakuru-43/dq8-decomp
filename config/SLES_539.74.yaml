@@ -5879,7 +5879,7 @@ segments:
       - [0x23A5B0, c, func_0033A5B0]
       - [0x23A5F0, c, func_0033A5F0]
       - [0x23A620, c, func_0033A620]
-      - [0x23A650, asm, game_33A650]
+      - [0x23A650, c, func_0033A650]
       - [0x23A690, c, func_0033A690]
       - [0x23A6A0, c, func_0033A6A0]
       - [0x23A6B0, asm, game_33A6B0]
