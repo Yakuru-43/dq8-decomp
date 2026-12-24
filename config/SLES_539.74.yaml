@@ -6694,6 +6694,8 @@ segments:
       - [0x26F9E0, c, func_0036F9E0]
       - [0x26F9F0, c, func_0036F9F0]
       - [0x26FA20, asm, game_36FA20]
+      - [0x26FC40, c, func_0036FC40]
+      - [0x26FC90, asm, game_36FC90]
       - [0x270500, c, func_00370500]
       - [0x270510, c, func_00370510]
       - [0x270590, c, func_00370590]
