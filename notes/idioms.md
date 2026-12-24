@@ -1562,3 +1562,13 @@ Fix: `pos = src->pos; size = src->size; size -= pos; f(dst, &src->data[pos], siz
 two loads matters: `size` read first is still off (score 6).
 Example: src/SLES_539.74/func_0022A8D0.c
 Solved: func_0022A8D0 (6th try, 2026-12-24, Opus sprint)
+
+## `lb $t1,0x1C($sp)` of a byte never written, before `jal func_00107100`: string splice wrapper with an uninitialised flag
+Sign: a wrapper that tests `flags & 1` of a string (`dsll32 24; dsrl32 25; andi 0xFF` = the short length)
+and passes 6 arguments to `func_00107100`, the last one a stack byte nobody stores.
+Fix: `u8 flag[4];` left unset, `flag[0]` passed to an `s8` 6th parameter; the short length is a `u8 len : 7`
+bit-field read with a `(u8)` cast. When both text and length are selected, `bnel` to the heap arm
+(`lw $v1,0x8`) with the short arm inline means the short arm is written first: `if ((flags & 1) == 0)`;
+`!= 0` first gives `beql` (score 9).
+Example: src/SLES_539.74/func_00238E70.cpp
+Solved: func_00238E70 (2nd try), func_00238FE0 (1st try) (2026-12-24, Opus sprint)
