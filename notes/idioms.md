@@ -1331,3 +1331,18 @@ Example: src/SLES_539.74/func_0015E860.cpp
 Solved: func_0015E860 (about 11 tries, 2026-12-24, Opus sprint). Not tried: the same cold arm on
 `D_003E0298` in asm/SLES_539.74/game_15E050.s at 0x15E4EC, 0x15E638 and 0x15E7E0.
 
+
+## `bltzl v; negu v,v` to a cold `dsll32/dsra32 16; b back` block: abs through an `s16` local
+Sign: `lh $v0; bltzl $v0,<cold>; negu $v0,$v0`, the main path goes on inline, and the cold block after
+it only re-extends the value and branches back. An inline `Abs(s16)` with a ternary gives
+`bgez +2; nop; negu` instead, 16 B shorter.
+Fix: `s16 value = obj->field; if (value < 0) { value = -value; } return value / 100;`.
+Example: src/SLES_539.74/func_00181BA0.c
+Solved: func_00181BA0 (2nd try, 2026-12-24, Opus sprint)
+
+## `beql $v0,$zero,+2; daddu $v0,$zero,$zero; addiu $v0,$v0,N`: a written-out null test, not an upcast
+Sign: an "address of a part, or null" leaf. A C++ upcast to a base at offset N gives `beqz $v0,+2; nop;
+addiu` (score 2); the original has `beql` with the zeroing in the delay slot.
+Fix: make the part a member: `return work != NULL ? &work->part : NULL;`.
+Example: src/SLES_539.74/func_00181460.cpp
+Solved: func_00181460 (3rd try, 2026-12-24, Opus sprint)
