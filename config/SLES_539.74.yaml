@@ -4801,6 +4801,7 @@ segments:
       - [0x1DDF00, c, func_002DDF00]
       - [0x1DDF10, c, func_002DDF10]
       - [0x1DDF20, asm, game_2DDF20]
+      - [0x1DE0C0, c, func_002DE0C0]
       - [0x1DE100, c, func_002DE100]
       - [0x1DE140, c, func_002DE140]
       - [0x1DE180, c, func_002DE180]
