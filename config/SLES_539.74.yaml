@@ -6248,6 +6248,8 @@ segments:
       - [0x2438B0, c, func_003438B0]
       - [0x2439E0, c, func_003439E0]
       - [0x243A10, asm, game_343A10]
+      - [0x243C40, c, func_00343C40]
+      - [0x243C90, asm, game_343C90]
       - [0x2442F0, c, func_003442F0]
       - [0x244300, c, func_00344300]
       - [0x244310, asm, game_344310]
