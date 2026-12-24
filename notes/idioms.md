@@ -1495,3 +1495,80 @@ Fix: the getter as a `static inline` with early returns, and in the caller
 long form. Not tried: the early return with the getter written out in the caller.
 Example: src/SLES_539.74/func_00158700.c
 Solved: func_00158700 (6th try, 2026-12-24, Opus sprint)
+
+## Dispatcher whose only real case ends `b <back>; nop` to the default's `b <epi>; ld $ra`, empty cases jumping past it: list every empty case and a trailing `default: break;`
+Sign: tests 2, 1, 0 (`beq; beq; beqz`), then `b <epi>; ld $ra`, then the case 2 call block that branches back
+to that `b`. Yours is 8 B short: with `case 2` last, its body falls into the epilogue. Writing `case 2`
+first gives the right blocks but the tests in the order 1, 0, 2.
+Fix: `case 0: break; case 1: break; case 2: f(); break; default: break;`.
+Example: src/SLES_539.74/func_00189DB0.c
+Solved: func_00189DB0 (3rd try) func_00189E00 (2026-12-24, Opus sprint)
+
+## Dead `b <ret>; nop` before the final `daddu $v0,$zero,$zero` of a range-checked `switch`, 8 B long: early return on the bad range
+Sign: slot setter `bltz idx; slti $at; beqz $at; lw state; beql $v0,$zero,+3; lw item; b <ret>; v0 = 0`.
+With `if (i >= 0 && i < 32) { switch ... } return 0;` mine has every instruction right plus an
+unreachable `b; nop` after the last arm. Reordering the cases or using `break` doesn't remove it;
+`if (state != 0) return 0;` instead of the switch is 4 B short (`bnel`).
+Fix: `if (i < 0 || i >= 32) { return 0; }`, then the `switch` as the last statement, every arm returning.
+Example: src/SLES_539.74/func_001ABA80.c
+Solved: func_001ABA80 (6th try) func_001ABB10 func_001ABD40 (2026-12-24, Opus sprint)
+
+## Script argument read (`tag == 1 ? (s32)f : i`) under an `if`, ending `mfc1 $v0; b <next insn>; nop`: an inline getter with two returns
+Sign: `lw tag; bnel tag,1,<join>; lw $v0,4(arg); lwc1; cvt.w.s; mfc1 $v0,$f0; b <join>; nop` where the
+join is the next instruction, inside an `if (argc == 1)` over a default value. The if/else written
+in place has no `b; nop` (8 B short).
+Fix: `static inline s32 ArgToInt(char *arg) { if (*(s32 *)arg == 1) { return (s32)*(f32 *)(arg + 4); }
+return *(s32 *)(arg + 4); }` and `val = 0x10E; if (argc == 1) { val = ArgToInt(arg0); }`.
+Example: src/SLES_539.74/func_001B20F0.c
+Solved: func_001B20F0 (2nd try, 2026-12-24, Opus sprint)
+
+## `xor; sltiu 1; bnel $v0,$zero,+2; addiu $v0,$zero,1; daddu $v0,$zero,$zero` (a 0/1 value tested to give 0/1 again): `(x == 0) == false` with two returns, in an inline helper
+Sign: the last arm of a leaf returning 0/1 normalizes `x == 0` and then still branches on it; the other
+arms jump to the same `jr $ra` with likely branches. `return x == 0;` and `? 1 : 0` drop the `bnel`
+(12 B short); a `switch` on `x == 0` or `(x == 0) != false` gives `beql` with the 0 and 1 swapped.
+Fix (.cpp): put the whole test chain in a `static inline s32` helper with early returns, ending
+`if ((x == 0) == false) { return 0; } return 1;`, and `return Helper(obj);` in the function.
+Example: src/SLES_539.74/func_001EA2D0.cpp
+Solved: func_001EA2D0 (6th round, 2026-12-24, Opus sprint)
+
+## `beq $v1,$a1` (loaded element first) in an array search, mine `beq $a1,$v1`: the elements are pointers
+Sign: score 1, only the `beq` operands are swapped, in an "index of item, or -1" loop. With `s32`
+elements and an `s32` parameter, both `items[i] == item` and `item == items[i]` give `beq $a1,$v1`.
+Fix: type the array `void **items` and the parameter `void *item`, and write `items[i] == item`.
+Example: src/SLES_539.74/func_001F6F60.c
+Solved: func_001F6F60 (3rd try, 2026-12-24, Opus sprint)
+
+## `dsll32 0; dsra32 0` after an `addu` of two words and again before the `sw`, missing in yours: an `s64` local
+Sign: add-and-clamp leaf on an `s32` field, `lw; addu; dsll32; dsra32; bltzl; ...; dsll32; dsra32; sw`. With an
+`s32` local yours is 16 B short: the pairs are the widening to 64 bits and the narrowing back.
+Fix: `s64 exp = owner->exp + delta;`, clamp it, `owner->exp = exp;`. Write the upper test `exp > 0xFFFFFF`;
+`exp >= 0x1000000` puts the compare in `$v0` instead of `$at` and moves the value to `$v1`.
+Example: src/SLES_539.74/func_002079D0.c
+Solved: func_002079D0 (3rd try, 2026-12-24, Opus sprint)
+
+## Counter wrap `slti $at; beqz $at,<cold>; nop` with `cold: b <back>; sw $zero` after a `b <ret>; nop`, mine `beql +1; sw $zero`: a result local set to its default, not two returns
+Sign: leaf that bumps a counter, resets it past a limit, then returns one of two constants (`bnez $at,<ret>;
+addiu $v0,$zero,K1; addiu $v0,$zero,K2`). With `if (n >= 16) return K2; return K1;` yours is 16 B short.
+Fix: `result = K1; if (o->n > 15) { result = K2; } return result;`, with both tests written `>`
+(`o->n > 30`, not `>= 31`). The two changes were made together; not tested apart.
+Example: src/SLES_539.74/func_00212D40.c
+Solved: func_00212D40 (4th try, 2026-12-24, Opus sprint)
+
+## `lw $a3,pos; lw $a2,size; lw $v0,data; sll; subu $a2,$a2,$a3; addu`, mine loads `data` before `size` with `pos` in `$a2`: load both, then `-=`
+Sign: reorder+register (score 7) before a call `f(dst, data + pos, size - pos)`: the original subtracts in
+place in the argument register. The difference written as one expression (inline, or in a local with
+`pos` in a local too, or through an inline helper) always gives the other order.
+Fix: `pos = src->pos; size = src->size; size -= pos; f(dst, &src->data[pos], size);`. The order of the
+two loads matters: `size` read first is still off (score 6).
+Example: src/SLES_539.74/func_0022A8D0.c
+Solved: func_0022A8D0 (6th try, 2026-12-24, Opus sprint)
+
+## `lb $t1,0x1C($sp)` of a byte never written, before `jal func_00107100`: string splice wrapper with an uninitialised flag
+Sign: a wrapper that tests `flags & 1` of a string (`dsll32 24; dsrl32 25; andi 0xFF` = the short length)
+and passes 6 arguments to `func_00107100`, the last one a stack byte nobody stores.
+Fix: `u8 flag[4];` left unset, `flag[0]` passed to an `s8` 6th parameter; the short length is a `u8 len : 7`
+bit-field read with a `(u8)` cast. When both text and length are selected, `bnel` to the heap arm
+(`lw $v1,0x8`) with the short arm inline means the short arm is written first: `if ((flags & 1) == 0)`;
+`!= 0` first gives `beql` (score 9).
+Example: src/SLES_539.74/func_00238E70.cpp
+Solved: func_00238E70 (2nd try), func_00238FE0 (1st try) (2026-12-24, Opus sprint)
