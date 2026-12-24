@@ -97,6 +97,7 @@ segments:
       - [0x3DE0, c, func_00462AA0]
       - [0x3E10, c, func_00462AD0]
       - [0x3E60, asm, text_462B20]
+      - [0x4360, c, func_00463020]
       - [0x4390, c, func_00463050]
       - [0x4420, asm, text_4630E0]
       - [0x45B0, c, func_00463270]
