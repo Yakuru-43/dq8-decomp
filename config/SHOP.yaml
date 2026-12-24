@@ -123,7 +123,7 @@ segments:
       - [0x62D0, c, func_00464F90]
       - [0x62E0, asm, text_464FA0]
       - [0x6320, c, func_00464FE0]
-      - [0x6350, asm, text_465010]
+      - [0x6350, c, func_00465010]
       - [0x6380, c, func_00465040]
       - [0x63C0, c, func_00465080]
       - [0x64D0, c, func_00465190]
