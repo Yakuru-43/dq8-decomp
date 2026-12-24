@@ -4355,6 +4355,8 @@ segments:
       - [0x198FE0, asm, game_298FE0]
       - [0x199A30, c, func_00299A30]
       - [0x199A60, asm, game_299A60]
+      - [0x199B40, c, func_00299B40]
+      - [0x199B80, asm, game_299B80]
       - [0x199F60, c, func_00299F60]
       - [0x199FB0, asm, game_299FB0]
       - [0x19A100, c, func_0029A100]
