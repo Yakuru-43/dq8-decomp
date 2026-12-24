@@ -1456,3 +1456,17 @@ parameter declared `s16`, CW takes it as already extended and adds the raw regis
 Fix: `void f(Counters *c, s32 index, s32 amount) { ... c->values[index] += (s16)amount; }`.
 Example: src/SLES_539.74/func_0037FA50.c
 Solved: func_0037FA50 (2nd try, 2026-12-24, Opus sprint)
+
+## `c.lt.s $f0,$f12; bc1fl +1; mov.s $f0,$f12` in a clamp, mine `c.le.s $f12,$f0; bc1tl +1`: constant on the left
+Sign: float clamp leaf, score 2: only the last compare and its branch differ (constant in `$f0`, value in `$f12`).
+`value > 255.0f ? 255.0f : value` gives the `c.le.s`/`bc1tl` pair.
+Fix: `if (value < 20.0f) { return 20.0f; } return 255.0f < value ? 255.0f : value;`.
+Example: src/BATTLE/func_00460130.c
+Solved: func_00460130 func_00460170 (2nd try, 2026-12-24, Opus sprint)
+
+## Two fields given the same constant, stored last-field-first (`sw $v1,0x10; sw $v1,0x8`): a chained assignment
+Sign: constant-init leaf, reorder+register diff; the shared constant is loaded second and stored to the
+higher offset first, after another constant's store.
+Fix: `p->unkC = 0.5f; p->unk8 = p->unk10 = 1.0f;` (the right-hand field is stored first).
+Example: src/BATTLE/func_0045F880.c
+Solved: func_0045F880 (2nd try, 2026-12-24, Opus sprint)
