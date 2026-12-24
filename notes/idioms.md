@@ -1623,3 +1623,11 @@ Fix: put the parameter on the left of `==`. (On a plain `s32` array the order in
 "loaded element first" entry.)
 Example: src/SLES_539.74/func_002AEBC0.c
 Solved: func_002AEBC0 (2nd try) (2026-12-24, Opus sprint)
+
+## Loop whose `if` body sits after the loop (`slt $a1,$zero,$a1; bnel $a1,$zero,<cold>`, loop exit `b <ret>; nop`, cold block `b` back), mine `blez` with the body inline: `(x > 0) != false`
+Sign: CLASS structural, 12 B short. The original keeps the compare as a value and moves the short `if` body
+out of the loop. In C a plain `if`, an inline helper and an `s32` local with `!` + `continue` all fold to
+`blez`; a `switch` on the compare keeps the `slt` but gives `beqz` + `b` (8 B too long).
+Fix (.cpp): `if ((entries[i].count > 0) != false) { ... }`.
+Example: src/SLES_539.74/func_002B0E60.cpp
+Solved: func_002B0E60 (1st .cpp try after 4 C forms, 2026-12-24, Opus sprint)
