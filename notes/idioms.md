@@ -1411,3 +1411,14 @@ gives `bc1fl`, `bc1f; nop` or an extra `mov.s $f12` / `b +1` (4 to 12 B long).
 Fix: `s32 max = 9999; if (value < 0.0f) { return 0.0f; } return value > (f32)max ? (f32)max : value;`.
 Example: src/SLES_539.74/func_00327C20.c
 Solved: func_00327C20 (6th try, 2026-12-24, Opus sprint)
+
+## `b +3; lh $v0,N($v1)` / `b <ret>` / `b -3; sw $v0,0xC($sp)`: a local's address passed to an inline member that tests it with a bare `if (out)`
+Sign: a frame of 0x10 with no `$ra`, one store to a stack slot nobody reads, and unconditional `b`s
+hopping to a cold store block and back: a null test of `&local`, folded after the blocks were laid out.
+Yours with `if (out != 0)` keeps the test (`addiu $v0,$sp,0xC; beqz $v0`); `(out != 0) != false` has the
+right cold block but keeps `sltu; bnel`; a reference parameter drops the store.
+Fix (.cpp): `inline s32 Record::GetPair(s32 *first) { if (first) { *first = a; } return b; }`, called with
+`&first`; return the call, or `first` for the sibling that returns the stored value. Define the member
+outside the struct: with an `if` body inside it, the lint reports the struct's `pad0` as a local.
+Example: src/SLES_539.74/func_00340CF0.cpp
+Solved: func_00340CF0 (about 8th try), func_00340CB0 func_00340D60 func_00340DA0 (1st try) (2026-12-24, Opus sprint)
