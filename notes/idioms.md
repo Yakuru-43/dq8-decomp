@@ -1675,3 +1675,10 @@ Sign: CLASS register-only, in an inline `bool` helper ending `daddiu $v0,$zero,1
 Fix: `if (used + amount <= total) { return true; } return false;` instead of `total >= used + amount`.
 Example: src/SLES_539.74/func_0035F370.cpp
 Solved: func_0035F370 (4th try, 2026-12-24, Opus sprint)
+
+## `beqz $a1,<short arm>` with the long call arm inline, mine `bnez $a1` with the short arm first: the parameter is a pointer
+Sign: two arms that each return, same size, blocks swapped (12 words), whichever way the test or the arms are written.
+Often the first `jal` has a bare `nop` slot: `$a0`/`$a1` pass straight through, and the callee shows what they are.
+Fix: declare the parameter `char *name`, not `s32`; `if (name)` and `if (name != NULL)` both match, `s32` with the same body does not.
+Example: src/SLES_539.74/func_00370BB0.c
+Solved: func_00370BB0 (5th try, 2026-12-24, Opus sprint)
