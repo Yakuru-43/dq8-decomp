@@ -1389,3 +1389,17 @@ Sign: register-only, 3 words: the scaled index and the reloaded array base sit i
 Fix: `if (key == t->entries[i].key) { return &t->entries[i]; }`, with typed structs.
 Example: src/SLES_539.74/func_00298BA0.c
 Solved: func_00298BA0 func_00299B40 (2026-12-24, Opus sprint). Not tried: func_002988C0, same loop, stride 16.
+
+## `andi $v0,$v0,0xFF` at the top of a table-scan body, on a byte the loop test just read with `lbu`: a `u8` local
+Sign: `lbu $v0,N($a0); nop; bnez $v0,<body>`, body `andi $v0,$v0,0xFF; beql $v1,$v0,<hit>`. Reading
+`entry->key` in both places gives no `andi`. Unsigned twin of the `s8` local entry (`dsll32/dsra32 24`).
+Fix: `u8 entryKey; while ((entryKey = entry->key) != 0) { if (key == entryKey) { return entry->value; } entry++; }`.
+Example: src/SLES_539.74/func_002E19C0.c
+Solved: func_002E19C0 (2nd try, 2026-12-24, Opus sprint)
+
+## `bltzl a; addiu $v0,$zero,1` chain, last test `slti; xori 1; andi 0xFF`: early `return 1;`s, not `||`
+Sign: a `u8` "any of these" leaf with 1 in the delay slot of each likely branch. One
+`return a < 0 || b < 0 || c > K || d > L;` gives `slt $v0; bnez; nop` for each test, one word longer.
+Fix: `if (a < 0) { return 1; } if (b < 0) { return 1; } if (c > K) { return 1; } return d > L;`.
+Example: src/SLES_539.74/func_002DE9D0.c
+Solved: func_002DE9D0 (2nd try, 2026-12-24, Opus sprint)
