@@ -4349,6 +4349,7 @@ segments:
       - [0x1989C0, c, func_002989C0]
       - [0x198A00, c, func_00298A00]
       - [0x198A10, asm, game_298A10]
+      - [0x198BA0, c, func_00298BA0]
       - [0x198BE0, c, func_00298BE0]
       - [0x198CB0, c, func_00298CB0]
       - [0x198FE0, asm, game_298FE0]
