@@ -4839,6 +4839,8 @@ segments:
       - [0x1D59E0, asm, game_2D59E0]
       - [0x1D60B0, c, func_002D60B0]
       - [0x1D6110, asm, game_2D6110]
+      - [0x1D6390, c, func_002D6390]
+      - [0x1D6430, asm, game_2D6430]
       - [0x1D6B20, c, func_002D6B20]
       - [0x1D6BB0, asm, game_2D6BB0]
       - [0x1D6CF0, c, func_002D6CF0]
