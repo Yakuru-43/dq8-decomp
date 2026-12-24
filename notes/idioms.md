@@ -1290,3 +1290,84 @@ Example: src/SLES_539.74/func_00257200.c
 Solved: func_00257200 (5th try, 2026-12-23, Opus sprint; 6 earlier tries had misread the second `slt`).
 Not tried: func_002571D0 and func_00314560, same shape, matched with permuter code that this could replace.
 
+## Clear loop over a global struct array: `lui` first, address register stepped by the element size; yours has `sll; addu` in the loop: a stepped element pointer
+Sign: `lui $a1,%hi(D); daddu $a0,$zero,$zero; addiu $a1,%lo(D)`, then stores at `N($a1)` and
+`addiu $a1,$a1,SIZE`. `D[i].field = 0` at `-O3` recomputes `D + i * SIZE` each turn (no strength reduction).
+Fix: `Slot *slot = D; s32 i; for (i = 0; i < 4; i++, slot++) { slot->active = 0; }`, pointer declared first.
+Example: src/BATTLE/func_00460C00.c
+Solved: func_00460C00 func_00460FC0 (BATTLE, 2nd try each, 2026-12-24, Opus sprint)
+
+## Global counter loaded once into `$a1`, bumped in `$v1`, old value stored last; yours loads the global twice: `G++` through a local
+Sign: `lw $a1,%gp_rel(G); addiu $v1,$a1,1; sw $v1,%gp_rel(G); sw $a1,N($a0)`. `p->serial = G++;`
+stores to the member first and then reloads `G` for the increment (one word longer).
+Fix: `s32 serial = G++; p->serial = serial;`.
+Example: src/BATTLE/func_004769B0.c
+Solved: func_004769B0 (2nd try, 2026-12-24, Opus sprint)
+
+## Leftmost-walk loop `daddu $v1,$v0; lw $v0,0($v1)` where yours has `lw $v0,0($v0)`: `while (n->left) n = n->left;` in an inline helper
+Sign: one-word register diff in a tree descent (`b <test>; lw $v0,0($v1)` entry), from a draft that
+keeps the child in its own local (`v0 = n->left; while (v0) { n = v0; v0 = n->left; }`).
+Fix: `static inline Node *Leftmost(Node *node) { while (node->left != 0) { node = node->left; } return node; }`
+and `*out = Leftmost(next);`. The same loop written directly in the caller fixes the word but moves
+the blocks and hoists the constant of the other loop (score 20).
+Example: src/SLES_539.74/func_002738F0.c
+Solved: func_002738F0 (3rd try, 2026-12-24, Opus sprint). Same asm: func_00273B40 func_00273D90 func_00273FE0.
+
+## `sw $aN,0x1C($sp)` in a branch delay slot, then `lw $aN,0x1C($sp)` in the later arms of a dispatcher: the local union handle again
+Sign: a `switch` that only forwards its arguments, frame 0x20; yours keeps `$aN` in the register, frame 0x10.
+Fix: the `EntryId` union of the func_00271090 entry: take `u32 raw`, set `id.raw = raw;` before the
+`switch`, pass `id` by value in every arm. The reloads come by themselves.
+Example: src/SLES_539.74/func_00237140.c
+Solved: func_00237140 (1st try, 2026-12-24, Opus sprint). Same asm: func_002371B0.
+
+## Null arm of a `p ? p->f : 0` select laid out after the epilogue (`beqz $v0,<cold>; lw $v0,N($v0)` ... `cold: b <back>; daddu $v0,$zero,$zero`), mine has both arms inline: read the field through an inline member getter
+Sign: the call that uses the value falls through from the load, then `b <epi>; ld $ra` jumps over the
+zero arm. Yours has `beqz +3; b +2; lw; daddu $v0,$zero,$zero` before the call, one word shorter.
+A bare field read keeps that layout in every spelling (`!= 0`, `== 0`, bare test, ternary, join
+local, `switch`, integer-typed global, a free inline helper).
+Fix (.cpp): `Unit *GetCurrent() { return current; }` in the struct, and `world->GetCurrent()` in the arm;
+the null test can be in the caller or in an inline helper, both match.
+Example: src/SLES_539.74/func_0015E860.cpp
+Solved: func_0015E860 (about 11 tries, 2026-12-24, Opus sprint). Not tried: the same cold arm on
+`D_003E0298` in asm/SLES_539.74/game_15E050.s at 0x15E4EC, 0x15E638 and 0x15E7E0.
+
+
+## `bltzl v; negu v,v` to a cold `dsll32/dsra32 16; b back` block: abs through an `s16` local
+Sign: `lh $v0; bltzl $v0,<cold>; negu $v0,$v0`, the main path goes on inline, and the cold block after
+it only re-extends the value and branches back. An inline `Abs(s16)` with a ternary gives
+`bgez +2; nop; negu` instead, 16 B shorter.
+Fix: `s16 value = obj->field; if (value < 0) { value = -value; } return value / 100;`.
+Example: src/SLES_539.74/func_00181BA0.c
+Solved: func_00181BA0 (2nd try, 2026-12-24, Opus sprint)
+
+## `beql $v0,$zero,+2; daddu $v0,$zero,$zero; addiu $v0,$v0,N`: a written-out null test, not an upcast
+Sign: an "address of a part, or null" leaf. A C++ upcast to a base at offset N gives `beqz $v0,+2; nop;
+addiu` (score 2); the original has `beql` with the zeroing in the delay slot.
+Fix: make the part a member: `return work != NULL ? &work->part : NULL;`.
+Example: src/SLES_539.74/func_00181460.cpp
+Solved: func_00181460 (3rd try, 2026-12-24, Opus sprint)
+
+## Range check returning 0 everywhere that still loads the element (`lw; beql $v0,$zero,<ret>; v0 = 0; b <ret>; v0 = 0`): a `switch` whose cases both return 0
+Sign: the 64 B sibling of the "dead test inside the arm" entry: the element load and its branch are
+kept although every path returns 0. An `if` there loses the load (func_001AC0F0, 40 B).
+Fix: `switch (slots[index].state) { case 0: return 0; default: return 0; }` inside the range check.
+Example: src/SLES_539.74/func_001ABAD0.c
+Solved: func_001ABAD0 (1st try, 2026-12-24, Opus sprint)
+
+## Virtual call on a call result, `daddu $a0,$v0,$zero` right after the vptr load and the float constant built in `$v0`: put the object in a local
+Sign: `jal f; lw $t9,N($v0); daddu $a0,$v0,$zero; lw $t9,S($t9); lui $v0; mtc1 $v0,$f12; jalr $t9; nop`.
+The chained `f()->method(1.0f)` builds the constant in `$v1` first and copies `$a0` in the `jalr`
+delay slot, one word shorter.
+Fix (.cpp): `Object *obj = f(); obj->method(1.0f);`. With no argument the chained call matches
+(src/SLES_539.74/func_001B9C30.cpp).
+Example: src/SLES_539.74/func_001BBB40.cpp
+Solved: func_001BBB40 (2nd try, 2026-12-24, Opus sprint)
+
+## Int field converted once, guarded against 0.0f, then used as divisor; the float registers and a `nop` after `mtc1 $zero` differ: repeat the `(f32)` cast, no local
+Sign: `lwc1 $f0,N($a0); mtc1 $zero,$f2; cvt.s.w $f1,$f0; c.eq.s $f2,$f1` in the original; mine loads
+into `$f1`, puts the zero in `$f0` and has a `nop` before the `cvt.s.w` (4 B long). Mine kept the
+converted value in a local (`f32 max = g->max;`); swapping the `==` operands changes nothing.
+Fix: `if ((f32)g->max == 0.0f) return 1.0f; return (f32)g->current / (f32)g->max;` (CW still
+converts `max` only once).
+Example: src/SLES_539.74/func_00201700.c
+Solved: func_00201700 (3rd try, 2026-12-24, Opus sprint)
