@@ -4309,7 +4309,7 @@ segments:
       - [0x196CE0, asm, game_296CE0]
       - [0x196F00, c, func_00296F00]
       - [0x196F10, c, func_00296F10]
-      - [0x196F20, asm, game_296F20]
+      - [0x196F20, c, func_00296F20]
       - [0x196F60, c, func_00296F60]
       - [0x196F70, c, func_00296F70]
       - [0x196F80, c, func_00296F80]
