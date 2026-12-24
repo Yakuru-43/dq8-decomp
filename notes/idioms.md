@@ -1595,3 +1595,10 @@ Fix: `work = D; for (i = 0; i < 1; i++, work++) { memset(work, 0, sizeof(*work))
 (with a `#define` for the count): CW unrolls the single pass and keeps the stepped pointer in `$s0`.
 Example: src/SLES_539.74/func_00264630.c
 Solved: func_00264630 (5th try) (2026-12-24, Opus sprint)
+
+## `bnez $v0,+3; nop; b <epi>; daddu $v0,$zero,$zero` guard on a loaded field, mine `beql $v0,$zero,<epi>`: the field is an integer
+Sign: `if (work->target == 0) return 0;` before a call, yours 8 B short (CLASS structural). With a pointer
+field, `== NULL` and `!(x != NULL)` both miss. The reverse of the "tested value is a pointer" entry.
+Fix: declare the field `u32` (an address), test `== 0`, and cast it where it is dereferenced.
+Example: src/SLES_539.74/func_0026EE50.c
+Solved: func_0026EE50 (3rd try) (2026-12-24, Opus sprint)
