@@ -6498,7 +6498,7 @@ segments:
       - [0x25E520, c, func_0035E520]
       - [0x25E570, c, func_0035E570]
       - [0x25E580, c, func_0035E580]
-      - [0x25E590, asm, game_35E590]
+      - [0x25E590, c, func_0035E590]
       - [0x25E5E0, c, func_0035E5E0]
       - [0x25E6D0, cpp, func_0035E6D0]
       - [0x25E860, asm, game_35E860]
