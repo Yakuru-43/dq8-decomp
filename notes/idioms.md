@@ -1304,3 +1304,19 @@ Fix: `s32 serial = G++; p->serial = serial;`.
 Example: src/BATTLE/func_004769B0.c
 Solved: func_004769B0 (2nd try, 2026-12-24, Opus sprint)
 
+## Leftmost-walk loop `daddu $v1,$v0; lw $v0,0($v1)` where yours has `lw $v0,0($v0)`: `while (n->left) n = n->left;` in an inline helper
+Sign: one-word register diff in a tree descent (`b <test>; lw $v0,0($v1)` entry), from a draft that
+keeps the child in its own local (`v0 = n->left; while (v0) { n = v0; v0 = n->left; }`).
+Fix: `static inline Node *Leftmost(Node *node) { while (node->left != 0) { node = node->left; } return node; }`
+and `*out = Leftmost(next);`. The same loop written directly in the caller fixes the word but moves
+the blocks and hoists the constant of the other loop (score 20).
+Example: src/SLES_539.74/func_002738F0.c
+Solved: func_002738F0 (3rd try, 2026-12-24, Opus sprint). Same asm: func_00273B40 func_00273D90 func_00273FE0.
+
+## `sw $aN,0x1C($sp)` in a branch delay slot, then `lw $aN,0x1C($sp)` in the later arms of a dispatcher: the local union handle again
+Sign: a `switch` that only forwards its arguments, frame 0x20; yours keeps `$aN` in the register, frame 0x10.
+Fix: the `EntryId` union of the func_00271090 entry: take `u32 raw`, set `id.raw = raw;` before the
+`switch`, pass `id` by value in every arm. The reloads come by themselves.
+Example: src/SLES_539.74/func_00237140.c
+Solved: func_00237140 (1st try, 2026-12-24, Opus sprint). Same asm: func_002371B0.
+
