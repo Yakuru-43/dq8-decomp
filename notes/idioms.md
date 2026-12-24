@@ -1610,3 +1610,16 @@ an inline setter; four `extern const f32` scalars interleave the `swc1` with the
 Fix: `extern f32 D[4]; Vec4 v; v = *(Vec4 *)D;` with `typedef struct { f32 v[4]; } Vec4;`.
 Example: src/SLES_539.74/func_0027D310.c
 Solved: func_0027D310 (6th try) (2026-12-24, Opus sprint)
+
+## Search loop, hoisted count and array base in each other's register (`lw $a0,0($v0); addiu $a2,$v0,N`, mine `$a2`/`$a0`): no `count` local
+Sign: register-only, 4 words. Swapping the two locals' declarations changes nothing.
+Fix: keep the `entries` local, but write the bound as `i < table->count`; the compiler hoists the load itself.
+Example: src/SLES_539.74/func_002B0AC0.c
+Solved: func_002B0AC0 (3rd try) (2026-12-24, Opus sprint)
+
+## `beql $a1,$v0` (the parameter first) in a struct-array search, mine `beql $v0,$a1`: `id == entries[i].id`
+Sign: score 1, only the operands of the compare are swapped; the hit returns the element's address.
+Fix: put the parameter on the left of `==`. (On a plain `s32` array the order in C has no effect: see the
+"loaded element first" entry.)
+Example: src/SLES_539.74/func_002AEBC0.c
+Solved: func_002AEBC0 (2nd try) (2026-12-24, Opus sprint)
