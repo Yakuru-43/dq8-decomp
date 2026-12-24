@@ -1422,3 +1422,12 @@ Fix (.cpp): `inline s32 Record::GetPair(s32 *first) { if (first) { *first = a; }
 outside the struct: with an `if` body inside it, the lint reports the struct's `pad0` as a local.
 Example: src/SLES_539.74/func_00340CF0.cpp
 Solved: func_00340CF0 (about 8th try), func_00340CB0 func_00340D60 func_00340DA0 (1st try) (2026-12-24, Opus sprint)
+
+## `beqz $a2,+2; daddu $v0,$zero,$zero; lw $v0,0($a2)` then `daddu $a2,$v0,$zero` for a call argument: an inline getter with a zero-initialised local
+Sign: a "pointed-to value, or 0" argument built in `$v0` and copied to its argument register. Yours, with
+`p ? *p : 0` (in the call or in an inline helper), has `beql $a2; daddu $a2,$zero,$zero; lw $a2,0($a2)` and
+no copy (score 4).
+Fix: `inline void *GetObject(void **slot) { void *obj = 0; if (slot != 0) { obj = *slot; } return obj; }`,
+called in the argument list.
+Example: src/SLES_539.74/func_00341E00.cpp
+Solved: func_00341E00 (3rd try) func_00341E40 (2nd try) (2026-12-24, Opus sprint)
