@@ -6012,6 +6012,8 @@ segments:
       - [0x240A20, asm, game_340A20]
       - [0x240AE0, c, func_00340AE0]
       - [0x240B20, asm, game_340B20]
+      - [0x240B80, cpp, func_00340B80]
+      - [0x240BC0, asm, game_340BC0]
       - [0x240C20, cpp, func_00340C20]
       - [0x240C50, cpp, func_00340C50]
       - [0x240C80, cpp, func_00340C80]
