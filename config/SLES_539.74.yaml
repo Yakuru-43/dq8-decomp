@@ -6476,7 +6476,7 @@ segments:
       - [0x25D5A0, c, func_0035D5A0]
       - [0x25D5C0, asm, game_35D5C0]
       - [0x25D7F0, c, func_0035D7F0]
-      - [0x25D830, asm, game_35D830]
+      - [0x25D830, c, func_0035D830]
       - [0x25D880, c, func_0035D880]
       - [0x25D8F0, c, func_0035D8F0]
       - [0x25D920, c, func_0035D920]
