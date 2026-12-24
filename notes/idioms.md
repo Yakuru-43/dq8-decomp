@@ -1477,3 +1477,11 @@ With the second call written inside the product, `g() * a` gives `$s0` first and
 Fix: `s32 a = f(); s32 b = g(); return b * a;`.
 Example: src/SHOP/func_00464FA0.c
 Solved: func_00464FA0 (3rd try, 2026-12-24, Opus sprint)
+
+## `lw $v0,0($a0); lw $v1,base($v0); lw $v0,stride($v0); mult; addu $v0,$v1,$v0`, mine loads the stride first and the base after the `mult`: `p = base; p += stride * i;`
+Sign: reorder+register diff (score 5) in a "record address" leaf, `h->records + h->stride * i`. Yours keeps
+the header in `$a0`. A single expression, `&records[i * stride]`, a local for the base alone and an inline
+helper taking both all give that order.
+Fix: a result local, two statements: `record = h->records; record += h->stride * index; return record;`.
+Example: src/SLES_539.74/func_0014CF00.c
+Solved: func_0014CF00 (4th try) func_0014CD10 (2026-12-24, Opus sprint)
