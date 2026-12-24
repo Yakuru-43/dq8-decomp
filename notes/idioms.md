@@ -1647,3 +1647,17 @@ Sign: a handle wrapper whose `(p != 0) != false` arm holds an inlined test of it
 Fix (.cpp): `switch (p != 0) { case 0: return 0; default: if (HasFlags(p, mask) != 0) { return 1; } return 0; }`.
 Example: src/SLES_539.74/func_00340A90.cpp
 Solved: func_00340A90 (about 24 tries, 2026-12-24, Opus sprint)
+
+## Integer clamp `bltzl v,<join>; v = 0; slti $at,v,N+1; beql $at,$zero,+1; addiu v,$zero,N`, mine `bnez $at,+2; nop` or `bgezl` + `b`: an inline clamp helper with early returns
+Sign: both limits sit in likely-branch delay slots and nothing jumps over them. `if / else if` in place gives
+`bnez $at; nop; addiu` (4 B long, score 16); a nested ternary, or `if / else` with a ternary, gives `bgezl` + `b` (score 22).
+Fix: `static inline s32 ClampLevel(s32 level) { if (level < 0) { return 0; } if (level > 4) { return 4; } return level; }`
+and `level = ClampLevel(level);`.
+Example: src/SLES_539.74/func_003580E0.c
+Solved: func_003580E0 (4th try, 2026-12-24, Opus sprint)
+
+## `void` search loop, cold hit block ends `b <back>; sb` to the loop exit's `b <ret>; nop`, mine falls into `jr $ra`: `break`, not `return`
+Sign: CLASS structural, 4 B short, everything before the hit block's last store already right.
+Fix: leave the loop with `break;` after the store instead of `return;`.
+Example: src/SLES_539.74/func_00358A40.cpp
+Solved: func_00358A40 (2nd try, 2026-12-24, Opus sprint)
