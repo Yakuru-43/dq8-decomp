@@ -1297,3 +1297,10 @@ Fix: `Slot *slot = D; s32 i; for (i = 0; i < 4; i++, slot++) { slot->active = 0;
 Example: src/BATTLE/func_00460C00.c
 Solved: func_00460C00 func_00460FC0 (BATTLE, 2nd try each, 2026-12-24, Opus sprint)
 
+## Global counter loaded once into `$a1`, bumped in `$v1`, old value stored last; yours loads the global twice: `G++` through a local
+Sign: `lw $a1,%gp_rel(G); addiu $v1,$a1,1; sw $v1,%gp_rel(G); sw $a1,N($a0)`. `p->serial = G++;`
+stores to the member first and then reloads `G` for the increment (one word longer).
+Fix: `s32 serial = G++; p->serial = serial;`.
+Example: src/BATTLE/func_004769B0.c
+Solved: func_004769B0 (2nd try, 2026-12-24, Opus sprint)
+
