@@ -6705,6 +6705,8 @@ segments:
       - [0x2705E0, asm, game_3705E0]
       - [0x270AD0, c, func_00370AD0]
       - [0x270B30, asm, game_370B30]
+      - [0x270BB0, c, func_00370BB0]
+      - [0x270C00, asm, game_370C00]
       - [0x270D20, c, func_00370D20]
       - [0x270D40, c, func_00370D40]
       - [0x270E00, c, func_00370E00]
