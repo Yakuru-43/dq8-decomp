@@ -39,7 +39,7 @@ segments:
       - [0x3D0, cpp, func_0045F090]
       - [0x420, c, func_0045F0E0]
       - [0x430, c, func_0045F0F0]
-      - [0x4D0, asm, text_45F190]
+      - [0x4D0, cpp, func_0045F190]
       - [0x500, c, func_0045F1C0]
       - [0x560, asm, text_45F220]
       - [0x680, c, func_0045F340]
