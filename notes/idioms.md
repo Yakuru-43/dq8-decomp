@@ -1586,3 +1586,12 @@ Sign: `if (G != 0) { g(f(), G->key); }`. With `f()` nested in the argument list,
 Fix: `obj = f(); g(obj, G->key);`: as a separate statement, the call makes CW reload the global.
 Example: src/SLES_539.74/func_00255E50.c
 Solved: func_00255E50 (2nd try) (2026-12-24, Opus sprint)
+
+## Global's address kept in `$s0` across a `jal` (`lui/addiu $s0`, then `sh 0($s0)`), mine redoes `lui` per store: a loop over a one-entry table
+Sign: straight-line init code, frame 0x20 where yours is 0x10 (CLASS structural, 4 B short). A pointer
+local, an inline helper taking or returning the pointer, and an array all fold back to `%lo(D)` stores.
+A neighbour that walks the same global with `blez $i` and a step of the element size confirms the table.
+Fix: `work = D; for (i = 0; i < 1; i++, work++) { memset(work, 0, sizeof(*work)); work->id = -1; ... }`
+(with a `#define` for the count): CW unrolls the single pass and keeps the stepped pointer in `$s0`.
+Example: src/SLES_539.74/func_00264630.c
+Solved: func_00264630 (5th try) (2026-12-24, Opus sprint)
