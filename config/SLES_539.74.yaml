@@ -6760,6 +6760,8 @@ segments:
       - [0x2725D0, asm, game_3725D0]
       - [0x2727A0, c, func_003727A0]
       - [0x2727D0, asm, game_3727D0]
+      - [0x272940, c, func_00372940]
+      - [0x272990, asm, game_372990]
       - [0x2729D0, c, func_003729D0]
       - [0x272A10, asm, game_372A10]
       - [0x272AA0, c, func_00372AA0]
