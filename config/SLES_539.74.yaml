@@ -5882,7 +5882,7 @@ segments:
       - [0x23A650, c, func_0033A650]
       - [0x23A690, c, func_0033A690]
       - [0x23A6A0, c, func_0033A6A0]
-      - [0x23A6B0, asm, game_33A6B0]
+      - [0x23A6B0, c, func_0033A6B0]
       - [0x23A6F0, c, func_0033A6F0]
       - [0x23A710, asm, game_33A710]
       - [0x23A7E0, c, func_0033A7E0]
