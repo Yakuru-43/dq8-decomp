@@ -6427,7 +6427,7 @@ segments:
       - [0x258260, c, func_00358260]
       - [0x258340, asm, game_358340]
       - [0x258A30, c, func_00358A30]
-      - [0x258A40, asm, game_358A40]
+      - [0x258A40, cpp, func_00358A40]
       - [0x258A90, c, func_00358A90]
       - [0x258AD0, c, func_00358AD0]
       - [0x258B10, asm, game_358B10]
