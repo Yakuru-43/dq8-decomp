@@ -1503,3 +1503,12 @@ first gives the right blocks but the tests in the order 1, 0, 2.
 Fix: `case 0: break; case 1: break; case 2: f(); break; default: break;`.
 Example: src/SLES_539.74/func_00189DB0.c
 Solved: func_00189DB0 (3rd try) func_00189E00 (2026-12-24, Opus sprint)
+
+## Dead `b <ret>; nop` before the final `daddu $v0,$zero,$zero` of a range-checked `switch`, 8 B long: early return on the bad range
+Sign: slot setter `bltz idx; slti $at; beqz $at; lw state; beql $v0,$zero,+3; lw item; b <ret>; v0 = 0`.
+With `if (i >= 0 && i < 32) { switch ... } return 0;` mine has every instruction right plus an
+unreachable `b; nop` after the last arm. Reordering the cases or using `break` doesn't remove it;
+`if (state != 0) return 0;` instead of the switch is 4 B short (`bnel`).
+Fix: `if (i < 0 || i >= 32) { return 0; }`, then the `switch` as the last statement, every arm returning.
+Example: src/SLES_539.74/func_001ABA80.c
+Solved: func_001ABA80 (6th try) func_001ABB10 func_001ABD40 (2026-12-24, Opus sprint)
