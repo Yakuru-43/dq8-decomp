@@ -6154,6 +6154,7 @@ segments:
       - [0x2409E0, cpp, func_003409E0]
       - [0x240A00, cpp, func_00340A00]
       - [0x240A20, asm, game_340A20]
+      - [0x240A90, cpp, func_00340A90]
       - [0x240AE0, c, func_00340AE0]
       - [0x240B20, asm, game_340B20]
       - [0x240B80, cpp, func_00340B80]
