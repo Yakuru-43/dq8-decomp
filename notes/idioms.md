@@ -1572,3 +1572,10 @@ bit-field read with a `(u8)` cast. When both text and length are selected, `bnel
 `!= 0` first gives `beql` (score 9).
 Example: src/SLES_539.74/func_00238E70.cpp
 Solved: func_00238E70 (2nd try), func_00238FE0 (1st try) (2026-12-24, Opus sprint)
+
+## Call argument read from the parameter (`lw $v1,0($a0); sltu $a2,$zero,$v1`) above the stores to a stack struct, mine below them: compute it into a local first
+Sign: reorder+register diff (score 7) in a wrapper that fills a local struct and passes its address. With
+`p->f != 0` written in the argument list, the load comes after the `sw`/`sh` to the stack, in `$v0`.
+Fix: `enabled = p->f != 0;` as the first statement, before the struct stores, and pass `enabled`.
+Example: src/SLES_539.74/func_0024E280.c
+Solved: func_0024E280 (2nd try) (2026-12-24, Opus sprint)
