@@ -1682,3 +1682,9 @@ Often the first `jal` has a bare `nop` slot: `$a0`/`$a1` pass straight through, 
 Fix: declare the parameter `char *name`, not `s32`; `if (name)` and `if (name != NULL)` both match, `s32` with the same body does not.
 Example: src/SLES_539.74/func_00370BB0.c
 Solved: func_00370BB0 (5th try, 2026-12-24, Opus sprint)
+
+## `addiu $v1,$zero,K; movz $v1,$zero,$v0; daddu $v0,$v1,$zero` on a call result, mine `daddu $a0,$zero,$zero; addiu $v1,K; movn $a0,$v1,$v0`: the select in a local
+Sign: CLASS structural, 4 B longer, at the final `return f() ? K : 0;`. `== 0 ? 0 : K` gives the same `movn`; an `if` that clears the local gives a branch.
+Fix: `result = f(a, b) ? 2 : 0; return result;`.
+Example: src/SLES_539.74/func_00372940.c
+Solved: func_00372940 (5th try, 2026-12-24, Opus sprint)
