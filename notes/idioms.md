@@ -1362,3 +1362,12 @@ Fix (.cpp): `Object *obj = f(); obj->method(1.0f);`. With no argument the chaine
 (src/SLES_539.74/func_001B9C30.cpp).
 Example: src/SLES_539.74/func_001BBB40.cpp
 Solved: func_001BBB40 (2nd try, 2026-12-24, Opus sprint)
+
+## Int field converted once, guarded against 0.0f, then used as divisor; the float registers and a `nop` after `mtc1 $zero` differ: repeat the `(f32)` cast, no local
+Sign: `lwc1 $f0,N($a0); mtc1 $zero,$f2; cvt.s.w $f1,$f0; c.eq.s $f2,$f1` in the original; mine loads
+into `$f1`, puts the zero in `$f0` and has a `nop` before the `cvt.s.w` (4 B long). Mine kept the
+converted value in a local (`f32 max = g->max;`); swapping the `==` operands changes nothing.
+Fix: `if ((f32)g->max == 0.0f) return 1.0f; return (f32)g->current / (f32)g->max;` (CW still
+converts `max` only once).
+Example: src/SLES_539.74/func_00201700.c
+Solved: func_00201700 (3rd try, 2026-12-24, Opus sprint)
