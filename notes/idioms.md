@@ -1403,3 +1403,11 @@ Sign: a `u8` "any of these" leaf with 1 in the delay slot of each likely branch.
 Fix: `if (a < 0) { return 1; } if (b < 0) { return 1; } if (c > K) { return 1; } return d > L;`.
 Example: src/SLES_539.74/func_002DE9D0.c
 Solved: func_002DE9D0 (2nd try, 2026-12-24, Opus sprint)
+
+## Float clamp leaf `bc1t <ret>; nop` ... `cvt.s.w $f0; c.le.s $f12,$f0; bc1tl +1; mov.s $f0,$f12`: early return, then a ternary
+Sign: clamp to 0..N where N is an int converted at run time (`addiu $v0,$zero,N; mtc1; cvt.s.w`) and the
+last `bc1tl` targets the next word. A nested ternary, a result local, or an inline helper with `return`s
+gives `bc1fl`, `bc1f; nop` or an extra `mov.s $f12` / `b +1` (4 to 12 B long).
+Fix: `s32 max = 9999; if (value < 0.0f) { return 0.0f; } return value > (f32)max ? (f32)max : value;`.
+Example: src/SLES_539.74/func_00327C20.c
+Solved: func_00327C20 (6th try, 2026-12-24, Opus sprint)
