@@ -6522,7 +6522,7 @@ segments:
       - [0x25F2C0, c, func_0035F2C0]
       - [0x25F2D0, c, func_0035F2D0]
       - [0x25F2E0, c, func_0035F2E0]
-      - [0x25F370, asm, game_35F370]
+      - [0x25F370, cpp, func_0035F370]
       - [0x25F3C0, c, func_0035F3C0]
       - [0x25F3F0, c, func_0035F3F0]
       - [0x25F400, asm, game_35F400]
