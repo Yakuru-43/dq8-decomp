@@ -1274,7 +1274,7 @@ segments:
       - [0x8F100, c, func_0018F100]
       - [0x8F130, c, func_0018F130]
       - [0x8F230, c, func_0018F230]
-      - [0x8F290, asm, game_18F290]
+      - [0x8F290, c, func_0018F290]
       - [0x8F2E0, c, func_0018F2E0]
       - [0x8F310, c, func_0018F310]
       - [0x8F340, c, func_0018F340]
