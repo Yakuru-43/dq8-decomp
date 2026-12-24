@@ -1495,3 +1495,11 @@ Fix: the getter as a `static inline` with early returns, and in the caller
 long form. Not tried: the early return with the getter written out in the caller.
 Example: src/SLES_539.74/func_00158700.c
 Solved: func_00158700 (6th try, 2026-12-24, Opus sprint)
+
+## Dispatcher whose only real case ends `b <back>; nop` to the default's `b <epi>; ld $ra`, empty cases jumping past it: list every empty case and a trailing `default: break;`
+Sign: tests 2, 1, 0 (`beq; beq; beqz`), then `b <epi>; ld $ra`, then the case 2 call block that branches back
+to that `b`. Yours is 8 B short: with `case 2` last, its body falls into the epilogue. Writing `case 2`
+first gives the right blocks but the tests in the order 1, 0, 2.
+Fix: `case 0: break; case 1: break; case 2: f(); break; default: break;`.
+Example: src/SLES_539.74/func_00189DB0.c
+Solved: func_00189DB0 (3rd try) func_00189E00 (2026-12-24, Opus sprint)
