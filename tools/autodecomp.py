@@ -222,6 +222,17 @@ def sections(obj):
     return out
 
 
+def unpadded_text(obj):
+    """True if a non-empty .text section other than the last isn't a multiple of 16 bytes.
+
+    mwcc gives each function of a C++ file its own 16-aligned .text section, but
+    splat's scripts link with SUBALIGN(4), so nothing pads one to the next there.
+    """
+    r = subprocess.run([BIN / "mips64-linux-gnu-readelf", "-SW", obj], capture_output=True, text=True).stdout
+    sizes = [int(s, 16) for s in re.findall(r"\]\s+\.text\s+\S+\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)", r)]
+    return any(s % 16 for s in [s for s in sizes if s][:-1])
+
+
 VU0 = re.compile(r"\b(lqc2|sqc2|qmtc2|qmfc2|ctc2|cfc2|v[a-z0-9]+\.[xyzw]+|vsqrt|vdiv|vrsqrt|vwaitq|vnop|vcallms\w*)\b")
 ASM_INSN = re.compile(r"^\s+/\* \w+ [0-9A-F]{8} [0-9A-F]{8} \*/\s+(.*)$")
 ASM_LABEL = re.compile(r"^\s*\.L([0-9A-F]+):")
@@ -606,7 +617,9 @@ def verify(c, start, end, syms_ld, orig, flags=(), suffix=".c", rodata=None, out
         size = secs.get(".text", 0)
         if not size or size > end - start:
             return "size"
-        place = [f"--section-start=.rodata=0x{rodata[0]:X}"] if rodata else []
+        if unpadded_text(obj):
+            return "split"
+        place =[f"--section-start=.rodata=0x{rodata[0]:X}"] if rodata else []
         r = subprocess.run([BIN / "mips64-linux-gnu-ld", "-EL", "-m", "elf32ltsmip", "--no-check-sections",
                             "-nostdlib", "--unresolved-symbols=report-all", "-Ttext", hex(start), *place,
                             "-T", symbol_script_for(c, syms_ld, tmp), "-e", hex(start),
