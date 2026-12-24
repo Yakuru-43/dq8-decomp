@@ -54,7 +54,8 @@ segments:
       - [0x4CA0, c, func_00463960]
       - [0x4CB0, c, func_00463970]
       - [0x4CC0, c, func_00463980]
-      - [0x4CD0, asm, text_463990]
+      - [0x4CD0, c, func_00463990]
+      - [0x4D00, asm, text_4639C0]
       - [0x4D40, data, data_463A00]
       - { start: 0x5440, type: bss, name: bss }
   - [0x5440]
