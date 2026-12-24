@@ -1579,3 +1579,10 @@ Sign: reorder+register diff (score 7) in a wrapper that fills a local struct and
 Fix: `enabled = p->f != 0;` as the first statement, before the struct stores, and pass `enabled`.
 Example: src/SLES_539.74/func_0024E280.c
 Solved: func_0024E280 (2nd try) (2026-12-24, Opus sprint)
+
+## Global pointer tested, then loaded again after a `jal` (`lw $v1,%gp_rel(G)` twice, frame 0x10), mine keeps it in `$s0` across the call: the call result in a local first
+Sign: `if (G != 0) { g(f(), G->key); }`. With `f()` nested in the argument list, yours saves `G` in `$s0`
+(frame 0x20, `sq $s0`, one word longer, CLASS structural) and never reloads it.
+Fix: `obj = f(); g(obj, G->key);`: as a separate statement, the call makes CW reload the global.
+Example: src/SLES_539.74/func_00255E50.c
+Solved: func_00255E50 (2nd try) (2026-12-24, Opus sprint)
