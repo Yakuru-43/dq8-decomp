@@ -2758,6 +2758,8 @@ segments:
       - [0x10B2C0, c, func_0020B2C0]
       - [0x10B300, c, func_0020B300]
       - [0x10B350, asm, game_20B350]
+      - [0x10B540, c, func_0020B540]
+      - [0x10B580, asm, game_20B580]
       - [0x10B750, c, func_0020B750]
       - [0x10B760, c, func_0020B760]
       - [0x10B770, asm, game_20B770]
