@@ -1442,3 +1442,10 @@ with `typedef struct { char *tag[2]; } TagPair;`.
 Example: src/SLES_539.74/func_00363A90.c
 Solved: func_00363A90 (6th try) func_00363B70 (2026-12-24, Opus sprint). Not tried, same tail: func_00363AD0
 func_00363B20 func_00363BB0 func_00363C00 func_00363C50 func_00363CA0.
+
+## Bounded append leaf `slti $at,n,N; beqz $at,<ret>; nop` with the body inline, mine `slti $v1; bnel $v1` to a cold body: early return on `>= N`
+Sign: `void` leaf, the whole body under one `count < N` test; yours is 8 B longer, the body after a
+`b <ret>; nop` with a `b` back, and the count in `$a3`.
+Fix: `if (owner->count >= 4) { return; }` then the body, instead of `if (owner->count < 4) { ... }`.
+Example: src/SLES_539.74/func_0036D410.c
+Solved: func_0036D410 (2nd try, 2026-12-24, Opus sprint)
