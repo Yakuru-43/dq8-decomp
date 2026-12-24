@@ -1281,3 +1281,12 @@ late for the outer arms to merge.
 Example: src/SLES_539.74/func_001AC0F0.c
 Solved: func_001AC0F0 (6th try, 2026-12-23, Opus sprint)
 
+## Three-way comparator `slt $at,b,a; bnel $at,$zero,<ret>; addiu $v0,$zero,1; slt $v0,a,b; negu $v0`: a full `if / else if / else`
+Sign: 36 B leaf returning 1, -1 or 0. Yours is one word longer: `beql $at` over a `b` + `addiu $v0,$zero,1`.
+That is what `if (a > b) return 1; return -(a < b);` and the nested ternary give.
+Fix: `if (a > b) { return 1; } else if (a < b) { return -1; } else { return 0; }`, with `b`'s field read
+into its local before `a`'s. CW makes the `slt; negu` itself from the -1/0 arms.
+Example: src/SLES_539.74/func_00257200.c
+Solved: func_00257200 (5th try, 2026-12-23, Opus sprint; 6 earlier tries had misread the second `slt`).
+Not tried: func_002571D0 and func_00314560, same shape, matched with permuter code that this could replace.
+
