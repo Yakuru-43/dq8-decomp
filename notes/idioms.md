@@ -1639,3 +1639,11 @@ earlier in the callee's prototype, right after the integer argument set up befor
 matched where the float in 5th or last place did not.
 Example: src/SLES_539.74/func_002D6390.c
 Solved: func_002D6390 (1st try from the saved draft, 2026-12-24, Opus sprint)
+
+## `sltu $v0,$zero,p; beql $v0,$zero,<epi>; daddu $v0,$zero,$zero` guard before a body that itself branches, mine `bnez $v0,+3; nop; b <epi>` or `beqz; nop`: a `switch` on the null test
+Sign: a handle wrapper whose `(p != 0) != false` arm holds an inlined test of its own and ends
+`beql $v0,$zero,<epi>; daddu $v0,$zero,$zero; addiu $v0,$zero,1`. With a plain call in the arm the `if` gives the
+`beql`; with a branching arm every `if`/`else`, `&&`, ternary, early return or result local misses (score 4 to 28).
+Fix (.cpp): `switch (p != 0) { case 0: return 0; default: if (HasFlags(p, mask) != 0) { return 1; } return 0; }`.
+Example: src/SLES_539.74/func_00340A90.cpp
+Solved: func_00340A90 (about 24 tries, 2026-12-24, Opus sprint)
