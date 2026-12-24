@@ -1141,7 +1141,7 @@ segments:
       - [0x88810, asm, game_188810]
       - [0x89DA0, c, func_00189DA0]
       - [0x89DB0, c, func_00189DB0]
-      - [0x89E00, asm, game_189E00]
+      - [0x89E00, c, func_00189E00]
       - [0x89E50, c, func_00189E50]
       - [0x89E60, c, func_00189E60]
       - [0x89E90, c, func_00189E90]
