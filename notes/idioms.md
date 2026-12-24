@@ -1521,3 +1521,12 @@ Fix: `static inline s32 ArgToInt(char *arg) { if (*(s32 *)arg == 1) { return (s3
 return *(s32 *)(arg + 4); }` and `val = 0x10E; if (argc == 1) { val = ArgToInt(arg0); }`.
 Example: src/SLES_539.74/func_001B20F0.c
 Solved: func_001B20F0 (2nd try, 2026-12-24, Opus sprint)
+
+## `xor; sltiu 1; bnel $v0,$zero,+2; addiu $v0,$zero,1; daddu $v0,$zero,$zero` (a 0/1 value tested to give 0/1 again): `(x == 0) == false` with two returns, in an inline helper
+Sign: the last arm of a leaf returning 0/1 normalizes `x == 0` and then still branches on it; the other
+arms jump to the same `jr $ra` with likely branches. `return x == 0;` and `? 1 : 0` drop the `bnel`
+(12 B short); a `switch` on `x == 0` or `(x == 0) != false` gives `beql` with the 0 and 1 swapped.
+Fix (.cpp): put the whole test chain in a `static inline s32` helper with early returns, ending
+`if ((x == 0) == false) { return 0; } return 1;`, and `return Helper(obj);` in the function.
+Example: src/SLES_539.74/func_001EA2D0.cpp
+Solved: func_001EA2D0 (6th round, 2026-12-24, Opus sprint)
