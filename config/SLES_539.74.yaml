@@ -5533,6 +5533,8 @@ segments:
       - [0x21E540, c, func_0031E540]
       - [0x21E550, c, func_0031E550]
       - [0x21E560, asm, game_31E560]
+      - [0x220DC0, c, func_00320DC0]
+      - [0x220E00, asm, game_320E00]
       - [0x220EB0, c, func_00320EB0]
       - [0x220EF0, c, func_00320EF0]
       - [0x220F10, c, func_00320F10]
