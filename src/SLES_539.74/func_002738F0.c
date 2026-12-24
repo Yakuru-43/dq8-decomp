@@ -34,14 +34,22 @@ static inline void NodeFreeStr(Node *node)
     }
 }
 
+static inline Node *Leftmost(Node *node)
+{
+    while (node->left != 0) {
+        node = node->left;
+    }
+    return node;
+}
+
 void func_002738F0(Tree *tree, Node **out)
 {
     Node *node = *out;
 
     if (node == tree->field_0C) {
         Node **slot = &tree->field_0C;
-        Node *v1 = node->right;
-        if (v1 == 0) {
+        Node *next = node->right;
+        if (next == 0) {
             for (;;) {
                 Node *cur = *out;
                 Node *par = (Node *)(cur->field_08 & ~1);
@@ -52,12 +60,7 @@ void func_002738F0(Tree *tree, Node **out)
                 *out = par;
             }
         } else {
-            Node *v0 = v1->left;
-            while (v0 != 0) {
-                v1 = v0;
-                v0 = v1->left;
-            }
-            *out = v1;
+            *out = Leftmost(next);
         }
         *slot = *out;
     }
