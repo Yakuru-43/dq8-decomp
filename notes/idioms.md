@@ -1553,3 +1553,12 @@ Fix: `result = K1; if (o->n > 15) { result = K2; } return result;`, with both te
 (`o->n > 30`, not `>= 31`). The two changes were made together; not tested apart.
 Example: src/SLES_539.74/func_00212D40.c
 Solved: func_00212D40 (4th try, 2026-12-24, Opus sprint)
+
+## `lw $a3,pos; lw $a2,size; lw $v0,data; sll; subu $a2,$a2,$a3; addu`, mine loads `data` before `size` with `pos` in `$a2`: load both, then `-=`
+Sign: reorder+register (score 7) before a call `f(dst, data + pos, size - pos)`: the original subtracts in
+place in the argument register. The difference written as one expression (inline, or in a local with
+`pos` in a local too, or through an inline helper) always gives the other order.
+Fix: `pos = src->pos; size = src->size; size -= pos; f(dst, &src->data[pos], size);`. The order of the
+two loads matters: `size` read first is still off (score 6).
+Example: src/SLES_539.74/func_0022A8D0.c
+Solved: func_0022A8D0 (6th try, 2026-12-24, Opus sprint)
