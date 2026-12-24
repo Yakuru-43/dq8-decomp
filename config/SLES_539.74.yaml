@@ -6791,6 +6791,8 @@ segments:
       - [0x274B90, c, func_00374B90]
       - [0x274BB0, c, func_00374BB0]
       - [0x274C90, asm, game_374C90]
+      - [0x274E00, c, func_00374E00]
+      - [0x274E50, asm, game_374E50]
       - [0x275740, c, func_00375740]
       - [0x2757C0, c, func_003757C0]
       - [0x2757E0, asm, game_3757E0]
