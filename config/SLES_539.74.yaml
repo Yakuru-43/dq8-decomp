@@ -5666,6 +5666,8 @@ segments:
       - [0x227B20, c, func_00327B20]
       - [0x227B30, c, func_00327B30]
       - [0x227B40, asm, game_327B40]
+      - [0x227C20, c, func_00327C20]
+      - [0x227C60, asm, game_327C60]
       - [0x227EF0, cpp, func_00327EF0]
       - [0x228020, cpp, func_00328020]
       - [0x228030, cpp, func_00328030]
