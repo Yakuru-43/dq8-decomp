@@ -1431,3 +1431,14 @@ Fix: `inline void *GetObject(void **slot) { void *obj = 0; if (slot != 0) { obj 
 called in the argument list.
 Example: src/SLES_539.74/func_00341E00.cpp
 Solved: func_00341E00 (3rd try) func_00341E40 (2nd try) (2026-12-24, Opus sprint)
+
+## `lwc1 $f1,%gp_rel(D); lwc1 $f0,%gp_rel(D+4); swc1; swc1` to a stack pair that is not floats: an initialised local `char *tags[2]`, copied through a cast
+Sign: two words of `.sdata` (printed as tiny `.float`s, really string pointers) copied to the stack and
+passed by address. The original is `char *tags[2] = {"<a>", "</a>"};`, which gives the exact code but
+verify.py says DATA (its anonymous initialiser). `TagPair tags = D;` with `extern TagPair D` (two
+pointers or `char *tag[2]`) gives one `ld`/`sd`; a C++ copy constructor gives `lw`/`sw`.
+Fix: declare the global as an array and cast it: `extern char *D[2]; TagPair tags; tags = *(TagPair *)D;`
+with `typedef struct { char *tag[2]; } TagPair;`.
+Example: src/SLES_539.74/func_00363A90.c
+Solved: func_00363A90 (6th try) func_00363B70 (2026-12-24, Opus sprint). Not tried, same tail: func_00363AD0
+func_00363B20 func_00363BB0 func_00363C00 func_00363C50 func_00363CA0.
