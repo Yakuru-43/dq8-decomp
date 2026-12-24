@@ -1545,3 +1545,11 @@ Fix: `s64 exp = owner->exp + delta;`, clamp it, `owner->exp = exp;`. Write the u
 `exp >= 0x1000000` puts the compare in `$v0` instead of `$at` and moves the value to `$v1`.
 Example: src/SLES_539.74/func_002079D0.c
 Solved: func_002079D0 (3rd try, 2026-12-24, Opus sprint)
+
+## Counter wrap `slti $at; beqz $at,<cold>; nop` with `cold: b <back>; sw $zero` after a `b <ret>; nop`, mine `beql +1; sw $zero`: a result local set to its default, not two returns
+Sign: leaf that bumps a counter, resets it past a limit, then returns one of two constants (`bnez $at,<ret>;
+addiu $v0,$zero,K1; addiu $v0,$zero,K2`). With `if (n >= 16) return K2; return K1;` yours is 16 B short.
+Fix: `result = K1; if (o->n > 15) { result = K2; } return result;`, with both tests written `>`
+(`o->n > 30`, not `>= 31`). The two changes were made together; not tested apart.
+Example: src/SLES_539.74/func_00212D40.c
+Solved: func_00212D40 (4th try, 2026-12-24, Opus sprint)
