@@ -1631,3 +1631,11 @@ out of the loop. In C a plain `if`, an inline helper and an `s32` local with `!`
 Fix (.cpp): `if ((entries[i].count > 0) != false) { ... }`.
 Example: src/SLES_539.74/func_002B0E60.cpp
 Solved: func_002B0E60 (1st .cpp try after 4 C forms, 2026-12-24, Opus sprint)
+
+## `mov.s $f12,$fN` one slot too late among the integer argument copies of a `jal`: move the float in the callee's prototype
+Sign: reorder-only, 2 words: the original has `daddu $a1; mov.s $f12; daddu $t0`, mine `daddu $a1; daddu $t0; mov.s $f12`.
+Fix: registers do not show where a float sits among the integer parameters, but the schedule does. Declare it
+earlier in the callee's prototype, right after the integer argument set up before it: `f(s32, s32, f32, s32, s32, s32)`
+matched where the float in 5th or last place did not.
+Example: src/SLES_539.74/func_002D6390.c
+Solved: func_002D6390 (1st try from the saved draft, 2026-12-24, Opus sprint)
