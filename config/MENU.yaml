@@ -67,7 +67,7 @@ segments:
       - [0x38A0, c, func_00462560]
       - [0x39A0, asm, text_462660]
       - [0x3AC0, c, func_00462780]
-      - [0x3AD0, asm, text_462790]
+      - [0x3AD0, c, func_00462790]
       - [0x3B00, c, func_004627C0]
       - [0x3B40, asm, text_462800]
       - [0x3C20, c, func_004628E0]
