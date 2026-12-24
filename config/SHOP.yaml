@@ -281,7 +281,7 @@ segments:
       - [0xE950, asm, text_46D610]
       - [0xF000, c, func_0046DCC0]
       - [0xF010, c, func_0046DCD0]
-      - [0xF020, asm, text_46DCE0]
+      - [0xF020, c, func_0046DCE0]
       - [0xF050, c, func_0046DD10]
       - [0xF080, asm, text_46DD40]
       - [0xF0F0, c, func_0046DDB0]
