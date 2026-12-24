@@ -1485,3 +1485,13 @@ helper taking both all give that order.
 Fix: a result local, two statements: `record = h->records; record += h->stride * index; return record;`.
 Example: src/SLES_539.74/func_0014CF00.c
 Solved: func_0014CF00 (4th try) func_0014CD10 (2026-12-24, Opus sprint)
+
+## Leaf `beqz p,<ret>; nop; b <ret>; sw $zero,N(p)`, mine `sw; b <ret>; nop`: inline getter, then `if (p == 0) return;`
+Sign: "get entry or null, then store" leaf. The original has the store in the `b` slot and the getter's
+first arm in a `beql` slot (`beql $a1,$v1,<join>; addiu $v1,$a0,0x20`). Mine is 12 B longer, with that
+arm in a cold block (`b` back) and a `nop` after the store's `b`.
+Fix: the getter as a `static inline` with early returns, and in the caller
+`if (entry == 0) { return; } entry->unkC = 0;`. The same getter with `if (entry != 0) { ... }` gives the
+long form. Not tried: the early return with the getter written out in the caller.
+Example: src/SLES_539.74/func_00158700.c
+Solved: func_00158700 (6th try, 2026-12-24, Opus sprint)
