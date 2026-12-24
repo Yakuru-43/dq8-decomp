@@ -1661,3 +1661,17 @@ Sign: CLASS structural, 4 B short, everything before the hit block's last store 
 Fix: leave the loop with `break;` after the store instead of `return;`.
 Example: src/SLES_539.74/func_00358A40.cpp
 Solved: func_00358A40 (2nd try, 2026-12-24, Opus sprint)
+
+## `beqz k; nop; addiu $v0,$zero,1; beq k,$v0; nop; slti $v1,k,2; bnez; slti $at,k,6; beqz; nop; b <ret>; nop`: a `switch` with a range test in its `default`
+Sign: tests 0 then 1 with `nop` slots, then a 2..5 range check whose hit returns the 1 already in `$v0`.
+Listing `case 2:` to `case 5:` builds a jump table; plain `if`s merge 0 and 1 into one `sltiu`.
+Fix: `s32 kind = unit->kind; switch (kind) { case 1: case 0: return 0; default: if (kind >= 2 && kind <= 5)
+{ return 1; } return 0; }` in the function itself (in an inline helper the exits branch backwards, 4 B long).
+Example: src/SLES_539.74/func_0035E590.c
+Solved: func_0035E590 (6th try, 2026-12-24, Opus sprint)
+
+## `slt $at,a,b; bnel $at,$zero` with the loads' registers swapped, mine `slt $v0; bnel $v0`: turn the comparison round
+Sign: CLASS register-only, in an inline `bool` helper ending `daddiu $v0,$zero,1`; the sum should be in `$v1`.
+Fix: `if (used + amount <= total) { return true; } return false;` instead of `total >= used + amount`.
+Example: src/SLES_539.74/func_0035F370.cpp
+Solved: func_0035F370 (4th try, 2026-12-24, Opus sprint)
