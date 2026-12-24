@@ -5035,6 +5035,7 @@ segments:
       - [0x1E6780, c, func_002E6780]
       - [0x1E67B0, c, func_002E67B0]
       - [0x1E67E0, asm, game_2E67E0]
+      - [0x1E6880, c, func_002E6880]
       - [0x1E68D0, c, func_002E68D0]
       - [0x1E6900, asm, game_2E6900]
       - [0x1E6BA0, c, func_002E6BA0]
