@@ -1512,3 +1512,12 @@ unreachable `b; nop` after the last arm. Reordering the cases or using `break` d
 Fix: `if (i < 0 || i >= 32) { return 0; }`, then the `switch` as the last statement, every arm returning.
 Example: src/SLES_539.74/func_001ABA80.c
 Solved: func_001ABA80 (6th try) func_001ABB10 func_001ABD40 (2026-12-24, Opus sprint)
+
+## Script argument read (`tag == 1 ? (s32)f : i`) under an `if`, ending `mfc1 $v0; b <next insn>; nop`: an inline getter with two returns
+Sign: `lw tag; bnel tag,1,<join>; lw $v0,4(arg); lwc1; cvt.w.s; mfc1 $v0,$f0; b <join>; nop` where the
+join is the next instruction, inside an `if (argc == 1)` over a default value. The if/else written
+in place has no `b; nop` (8 B short).
+Fix: `static inline s32 ArgToInt(char *arg) { if (*(s32 *)arg == 1) { return (s32)*(f32 *)(arg + 4); }
+return *(s32 *)(arg + 4); }` and `val = 0x10E; if (argc == 1) { val = ArgToInt(arg0); }`.
+Example: src/SLES_539.74/func_001B20F0.c
+Solved: func_001B20F0 (2nd try, 2026-12-24, Opus sprint)
