@@ -1530,3 +1530,10 @@ Fix (.cpp): put the whole test chain in a `static inline s32` helper with early 
 `if ((x == 0) == false) { return 0; } return 1;`, and `return Helper(obj);` in the function.
 Example: src/SLES_539.74/func_001EA2D0.cpp
 Solved: func_001EA2D0 (6th round, 2026-12-24, Opus sprint)
+
+## `beq $v1,$a1` (loaded element first) in an array search, mine `beq $a1,$v1`: the elements are pointers
+Sign: score 1, only the `beq` operands are swapped, in an "index of item, or -1" loop. With `s32`
+elements and an `s32` parameter, both `items[i] == item` and `item == items[i]` give `beq $a1,$v1`.
+Fix: type the array `void **items` and the parameter `void *item`, and write `items[i] == item`.
+Example: src/SLES_539.74/func_001F6F60.c
+Solved: func_001F6F60 (3rd try, 2026-12-24, Opus sprint)
