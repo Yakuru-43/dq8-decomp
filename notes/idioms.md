@@ -1449,3 +1449,10 @@ Sign: `void` leaf, the whole body under one `count < N` test; yours is 8 B longe
 Fix: `if (owner->count >= 4) { return; }` then the body, instead of `if (owner->count < 4) { ... }`.
 Example: src/SLES_539.74/func_0036D410.c
 Solved: func_0036D410 (2nd try, 2026-12-24, Opus sprint)
+
+## `dsll32/dsra32 16` on a parameter added to an `s16` field, missing in yours: an `s32` parameter with an `(s16)` cast
+Sign: `lh $v1,N($a0); addu; sh` with the incoming amount sign-extended first; yours is 8 B short. With the
+parameter declared `s16`, CW takes it as already extended and adds the raw register.
+Fix: `void f(Counters *c, s32 index, s32 amount) { ... c->values[index] += (s16)amount; }`.
+Example: src/SLES_539.74/func_0037FA50.c
+Solved: func_0037FA50 (2nd try, 2026-12-24, Opus sprint)
