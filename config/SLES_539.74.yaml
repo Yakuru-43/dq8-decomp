@@ -4481,6 +4481,7 @@ segments:
       - [0x1B2400, c, func_002B2400]
       - [0x1B2440, c, func_002B2440]
       - [0x1B24C0, asm, game_2B24C0]
+      - [0x1B34A0, c, func_002B34A0]
       - [0x1B34E0, c, func_002B34E0]
       - [0x1B3520, asm, game_2B3520]
       - [0x1B3570, asm, game_2B3570]
