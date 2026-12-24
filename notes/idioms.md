@@ -1602,3 +1602,11 @@ field, `== NULL` and `!(x != NULL)` both miss. The reverse of the "tested value 
 Fix: declare the field `u32` (an address), test `== 0`, and cast it where it is dereferenced.
 Example: src/SLES_539.74/func_0026EE50.c
 Solved: func_0026EE50 (3rd try) (2026-12-24, Opus sprint)
+
+## Four `lui; lwc1 %lo(D+4n)` loads (one `lui` each), then four `swc1` to a stack vector: an initialised local `f32 v[4]`, copied through a cast
+Sign: four consecutive `.data` floats (`{0, 0, 0, 1}`) copied to the stack and passed by address. The far-data
+version of the `char *tags[2]` entry. `extern Vec4 D; v = D;` gives one `lq`/`sq`, also member by member through
+an inline setter; four `extern const f32` scalars interleave the `swc1` with the loads (reorder+register, score 10).
+Fix: `extern f32 D[4]; Vec4 v; v = *(Vec4 *)D;` with `typedef struct { f32 v[4]; } Vec4;`.
+Example: src/SLES_539.74/func_0027D310.c
+Solved: func_0027D310 (6th try) (2026-12-24, Opus sprint)
