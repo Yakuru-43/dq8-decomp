@@ -2755,7 +2755,7 @@ segments:
       - [0x10B260, c, func_0020B260]
       - [0x10B280, c, func_0020B280]
       - [0x10B2A0, c, func_0020B2A0]
-      - [0x10B2C0, asm, game_20B2C0]
+      - [0x10B2C0, c, func_0020B2C0]
       - [0x10B300, c, func_0020B300]
       - [0x10B350, asm, game_20B350]
       - [0x10B750, c, func_0020B750]
