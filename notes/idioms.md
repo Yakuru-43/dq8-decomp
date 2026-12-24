@@ -1290,3 +1290,10 @@ Example: src/SLES_539.74/func_00257200.c
 Solved: func_00257200 (5th try, 2026-12-23, Opus sprint; 6 earlier tries had misread the second `slt`).
 Not tried: func_002571D0 and func_00314560, same shape, matched with permuter code that this could replace.
 
+## Clear loop over a global struct array: `lui` first, address register stepped by the element size; yours has `sll; addu` in the loop: a stepped element pointer
+Sign: `lui $a1,%hi(D); daddu $a0,$zero,$zero; addiu $a1,%lo(D)`, then stores at `N($a1)` and
+`addiu $a1,$a1,SIZE`. `D[i].field = 0` at `-O3` recomputes `D + i * SIZE` each turn (no strength reduction).
+Fix: `Slot *slot = D; s32 i; for (i = 0; i < 4; i++, slot++) { slot->active = 0; }`, pointer declared first.
+Example: src/BATTLE/func_00460C00.c
+Solved: func_00460C00 func_00460FC0 (BATTLE, 2nd try each, 2026-12-24, Opus sprint)
+
