@@ -1371,3 +1371,21 @@ Fix: `if ((f32)g->max == 0.0f) return 1.0f; return (f32)g->current / (f32)g->max
 converts `max` only once).
 Example: src/SLES_539.74/func_00201700.c
 Solved: func_00201700 (3rd try, 2026-12-24, Opus sprint)
+
+## `beql a,b,+1; daddu $v0,$x,$zero` (branch to the next instruction) in a "last match wins" loop, mine `bne; nop; daddu`: an inverted ternary
+Sign: a search loop that never breaks; the update is a register copy in the slot of a `beql` whose target
+is the next word. The slot is nullified when the branch is not taken, so it is a normal conditional
+copy, not dead code. `if (key == k) found = i;` (also `continue`, or a `next` local) gives `bne; nop`, 4 B long.
+Fix: `found = key != slot->key ? found : slot;`, the unchanged value first. The other arm order
+(`key == slot->key ? slot : found`) gives `bnel` and an extra copy when the value is a pointer.
+Example: src/SLES_539.74/func_00298340.c, src/SLES_539.74/func_00298380.c
+Solved: func_00298340 func_00298380 (2026-12-24, Opus sprint)
+Caution: with several functions in one file, `try_match.py <file> <func>` appeared to compare the last
+one whatever name it was given (identical diffs for every variant). Test one variant per file.
+
+## Array search returning the element: `sll $v0; addu $v0,$v1,$v0` with the base in `$v1`, mine swapped: index the array twice, no element local
+Sign: register-only, 3 words: the scaled index and the reloaded array base sit in each other's register.
+`Entry *e = &t->entries[i]; if (key == e->key) return e;` gives the swap.
+Fix: `if (key == t->entries[i].key) { return &t->entries[i]; }`, with typed structs.
+Example: src/SLES_539.74/func_00298BA0.c
+Solved: func_00298BA0 func_00299B40 (2026-12-24, Opus sprint). Not tried: func_002988C0, same loop, stride 16.
