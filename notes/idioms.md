@@ -1470,3 +1470,10 @@ higher offset first, after another constant's store.
 Fix: `p->unkC = 0.5f; p->unk8 = p->unk10 = 1.0f;` (the right-hand field is stored first).
 Example: src/BATTLE/func_0045F880.c
 Solved: func_0045F880 (2nd try, 2026-12-24, Opus sprint)
+
+## `mult $v0,$v0,$s0` on two call results, mine `mult $v0,$s0,$v0`: both results in locals
+Sign: score 1, only the `mult` operands are swapped; the first call's result is in `$s0`, the second's in `$v0`.
+With the second call written inside the product, `g() * a` gives `$s0` first and `a * g()` did not match either.
+Fix: `s32 a = f(); s32 b = g(); return b * a;`.
+Example: src/SHOP/func_00464FA0.c
+Solved: func_00464FA0 (3rd try, 2026-12-24, Opus sprint)
