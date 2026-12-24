@@ -4747,6 +4747,8 @@ segments:
       - [0x1CD620, asm, game_2CD620]
       - [0x1CD710, c, func_002CD710]
       - [0x1CD7A0, asm, game_2CD7A0]
+      - [0x1CDAF0, c, func_002CDAF0]
+      - [0x1CDB40, asm, game_2CDB40]
       - [0x1CE4F0, c, func_002CE4F0]
       - [0x1CE510, asm, game_2CE510]
       - [0x1CE6D0, c, func_002CE6D0]
