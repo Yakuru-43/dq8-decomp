@@ -4422,6 +4422,8 @@ segments:
       - [0x19F280, asm, game_29F280]
       - [0x19F8A0, c, func_0029F8A0]
       - [0x19F8B0, asm, game_29F8B0]
+      - [0x1A19D0, c, func_002A19D0]
+      - [0x1A1A10, asm, game_2A1A10]
       - [0x1A1C20, c, func_002A1C20]
       - [0x1A1C70, asm, game_2A1C70]
       - [0x1A1E40, c, func_002A1E40]
