@@ -52,6 +52,8 @@ segments:
       - [0x1260, c, func_0045FF20]
       - [0x13D0, c, func_00460090]
       - [0x1430, asm, text_4600F0]
+      - [0x16E0, c, func_004603A0]
+      - [0x1730, asm, text_4603F0]
       - [0x1DB0, c, func_00460A70]
       - [0x1EA0, c, func_00460B60]
       - [0x1EE0, asm, text_460BA0]
