@@ -1320,3 +1320,14 @@ Fix: the `EntryId` union of the func_00271090 entry: take `u32 raw`, set `id.raw
 Example: src/SLES_539.74/func_00237140.c
 Solved: func_00237140 (1st try, 2026-12-24, Opus sprint). Same asm: func_002371B0.
 
+## Null arm of a `p ? p->f : 0` select laid out after the epilogue (`beqz $v0,<cold>; lw $v0,N($v0)` ... `cold: b <back>; daddu $v0,$zero,$zero`), mine has both arms inline: read the field through an inline member getter
+Sign: the call that uses the value falls through from the load, then `b <epi>; ld $ra` jumps over the
+zero arm. Yours has `beqz +3; b +2; lw; daddu $v0,$zero,$zero` before the call, one word shorter.
+A bare field read keeps that layout in every spelling (`!= 0`, `== 0`, bare test, ternary, join
+local, `switch`, integer-typed global, a free inline helper).
+Fix (.cpp): `Unit *GetCurrent() { return current; }` in the struct, and `world->GetCurrent()` in the arm;
+the null test can be in the caller or in an inline helper, both match.
+Example: src/SLES_539.74/func_0015E860.cpp
+Solved: func_0015E860 (about 11 tries, 2026-12-24, Opus sprint). Not tried: the same cold arm on
+`D_003E0298` in asm/SLES_539.74/game_15E050.s at 0x15E4EC, 0x15E638 and 0x15E7E0.
+
