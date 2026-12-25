@@ -1701,3 +1701,10 @@ Sign: CLASS structural, 4 B short; the only missing word is a `nop` between the 
 Fix: `// flags: -O4,p` and the plain `while ((node = head) != 0) { ... }`; at `-O3` that loop is rotated differently.
 Example: src/SLES_539.74/func_00100D50.c
 Solved: func_00100D50 (1st try with the flag, 2026-12-25, Opus sprint)
+
+## `lhu; andi 0x3FFF; srl 5` on a GS TEX0 field, mine `sra 5`: cast the `u64` bitfield to `u32` before the shift
+Sign: score 1, only `srl`/`sra` differs. The field is `u64 tbp0 : 14` (TEX0 read with `ld; dsll32; dsrl32` for
+`tbw`, `lhu 0x3A` for `psm`); CW promotes the 14-bit field to a signed int.
+Fix: `(u32)tex->tex0.tbp0 >> 5`. `tex->tex0.tbw << 6` needs no cast: it gives the `dsll 6; dsll32 0; dsra32 0`.
+Example: src/SLES_539.74/func_001451E0.c
+Solved: func_001451E0 func_00145250 (2nd try, 2026-12-25, Opus sprint)
