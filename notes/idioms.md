@@ -1738,3 +1738,10 @@ Fix (.cpp): one struct at the first address, plain field stores, getters for the
 Same mechanism as "Field load CSE'd where the original reloads", on a global object.
 Example: src/SLES_539.74/func_00197AB0.cpp
 Solved: func_00197AB0 (2nd try, 2026-12-25, Opus sprint)
+
+## Function that always returns 0, its work block ends `b <back>; sw` to the guard's `b <epi>; daddu $v0,$zero,$zero`, mine falls into `ld $ra`: an inline `void` helper with an early return
+Sign: CLASS structural, same size. `if (count >= 16) { return 0; } ...; return 0;` sets `$v0` a second time in the tail.
+Fix: `inline void AddPoint(list, p) { if (list->count >= 16) { return; } ...; list->count++; }`, and the function is
+`AddPoint(list, p); return 0;`. The last word (`addu` with the index first) was the byte-offset idiom above (func_0015B190).
+Example: src/SLES_539.74/func_001A5BE0.c
+Solved: func_001A5BE0 (3rd try, 2026-12-25, Opus sprint)
