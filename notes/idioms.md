@@ -1773,3 +1773,10 @@ casts, a named `f32 *bp = buf;` or `section(".data")` on the global leave the di
 Fix: `typedef struct { f32 x, y, z; } Vec3;`, `Vec3 pos;`, pass `&pos` to a `Vec3 *` parameter, read `pos.x`.
 Example: src/SLES_539.74/func_001C0DD0.c
 Solved: func_001C0DD0 (3rd try, 2026-12-25, Opus sprint)
+
+## Same constant stored on both arms, one shared `b <epi>; sb` after the short arm and the call arm ending `b <back>; addiu $v1,$zero,-1`: store the result of an inline helper
+Sign: CLASS structural, score 2, same size. With `if (bad) { G = -1; return; } f(); g(); G = -1;` the call arm
+stores and falls into the epilogue instead of branching back; an `if`/`else` with both stores is 4 B long (score 16).
+Fix: a `static inline s32` helper with an early `return -1;` and a final `return -1;`, and `G = Helper(...);`.
+Example: src/SLES_539.74/func_001D02D0.c
+Solved: func_001D02D0 (3rd try, 2026-12-25, Opus sprint)
