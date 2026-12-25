@@ -1724,3 +1724,17 @@ store `sw $v0,0($s0)` instead of `sw $v0,N($s0)`. The parameter is the C++ class
 Fix: the other way round: take and return `Raw *self`, write `self->vtbl = D;`, and cast for the call, `((Obj *)self)->vf0();`.
 Example: src/SLES_539.74/func_001692C0.cpp
 Solved: func_001692C0 (4th try, 2026-12-25, Opus sprint)
+
+## Second null guard before a loop, `beql p,$zero,<epi>; daddu $v0,$zero,$zero`, mine `beqz p; nop` or `bnez p,+3; nop; b <epi>`: positive test with its own `return 0;` after the loop
+Sign: a string or array scan behind two null guards, both `beql` to the epilogue. Two early returns give `bnez; nop; b` for the
+second guard, `a && *a` or `||` give `beqz; nop` for both, `if (s != NULL) { loop }` falling into one `return 0;` is 2 words off.
+Fix: early return for the first guard, then `if (s != NULL) { while (...) { ... } return 0; } return 0;`.
+Example: src/SLES_539.74/func_0018E6E0.c
+Solved: func_0018E6E0 (6th try, 2026-12-25, Opus sprint)
+
+## Global halfwords stored, then loaded back at once with `lh` (a `lui` each), mine forwards the stored value (16 B short): one global struct read through inline member getters
+Sign: `D_a = x; D_b = D_a; D_c = 10; D_d = D_b + D_c;` where every read is a real load. Separate `extern s16` globals forward them.
+Fix (.cpp): one struct at the first address, plain field stores, getters for the reads: `G.textX = G.X();`. The `lui` per access stays.
+Same mechanism as "Field load CSE'd where the original reloads", on a global object.
+Example: src/SLES_539.74/func_00197AB0.cpp
+Solved: func_00197AB0 (2nd try, 2026-12-25, Opus sprint)
