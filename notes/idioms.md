@@ -1759,3 +1759,10 @@ Sign: CLASS structural, same size, score 3, only the guard words differ. The ear
 Fix: `if (node != NULL) { while (node->prev != NULL) { ... } while (node != NULL) { ... } }`, no early return.
 Example: src/SLES_539.74/func_001AF4E0.c
 Solved: func_001AF4E0 (2nd try, 2026-12-25, Opus sprint)
+
+## Call argument loaded from the parameter before its saved copy (`lw $a1,4($a0); daddu $s0,$a0; lw $a0,%gp_rel(G)`), mine `daddu $s0; lw $a0,G; lw $a1,4($s0)`: an inline getter into a local
+Sign: CLASS reorder+register, score 3, same size, only those three words differ. A plain local (`s32 id = args[0].value.i;`),
+a second pointer local, or an inline wrapper around the call all leave the diff unchanged.
+Fix: `static inline s32 GetInt(ScriptArg *arg) { return arg->value.i; }` and `s32 id = GetInt(args);` before the call.
+Example: src/SLES_539.74/func_001B70C0.c
+Solved: func_001B70C0 (6th try, 2026-12-25, Opus sprint)
