@@ -1766,3 +1766,10 @@ a second pointer local, or an inline wrapper around the call all leave the diff 
 Fix: `static inline s32 GetInt(ScriptArg *arg) { return arg->value.i; }` and `s32 id = GetInt(args);` before the call.
 Example: src/SLES_539.74/func_001B70C0.c
 Solved: func_001B70C0 (6th try, 2026-12-25, Opus sprint)
+
+## Stack out-buffer address in the `jal` delay slot (`lui $a0; addiu $a0,%lo(D); jal; addiu $a3,$sp,N`), mine `lui $a0; addiu $a3,$sp,N; jal; addiu $a0,%lo(D)`: a struct local, not an array
+Sign: CLASS reorder+register, score 2, only the two `addiu` are swapped, with `f32 buf[3]` passed as `buf`. Integer
+casts, a named `f32 *bp = buf;` or `section(".data")` on the global leave the diff unchanged.
+Fix: `typedef struct { f32 x, y, z; } Vec3;`, `Vec3 pos;`, pass `&pos` to a `Vec3 *` parameter, read `pos.x`.
+Example: src/SLES_539.74/func_001C0DD0.c
+Solved: func_001C0DD0 (3rd try, 2026-12-25, Opus sprint)
