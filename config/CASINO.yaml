@@ -73,7 +73,7 @@ segments:
       - [0x2320, c, func_00460FE0]
       - [0x23B0, c, func_00461070]
       - [0x23F0, c, func_004610B0]
-      - [0x2480, asm, text_461140]
+      - [0x2480, c, func_00461140]
       - [0x24D0, c, func_00461190]
       - [0x2500, asm, text_4611C0]
       - [0x2EF0, cpp, func_00461BB0]

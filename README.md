@@ -18,15 +18,15 @@ moved into matching C one at a time. Porting that code to PC is the long-term go
 <!-- progress:start -->
 ```
                  code bytes                                     functions
-SLES_539.74      [███░░░░░░░░░░░░░░░░░] 17.1%    409/ 2397 KB   [███████████░░░░░░░░░]  54.7%  5252/9605 
+SLES_539.74      [███░░░░░░░░░░░░░░░░░] 17.3%    416/ 2397 KB   [███████████░░░░░░░░░]  55.5%  5330/9606 
 TITLE (overlay)  [█░░░░░░░░░░░░░░░░░░░]  5.3%      1/   19 KB   [█████████░░░░░░░░░░░]  47.2%    17/36   
-SHOP (overlay)   [████░░░░░░░░░░░░░░░░] 22.3%     13/   60 KB   [███████████░░░░░░░░░]  55.6%   188/338  
-MENU (overlay)   [███░░░░░░░░░░░░░░░░░] 14.6%     15/  103 KB   [██████████░░░░░░░░░░]  50.8%   168/331  
-CASINO (overlay) [█░░░░░░░░░░░░░░░░░░░]  5.4%      6/  106 KB   [█████████░░░░░░░░░░░]  42.6%    83/195  
-BATTLE (overlay) [███░░░░░░░░░░░░░░░░░] 16.4%     24/  143 KB   [██████████░░░░░░░░░░]  51.9%   317/611  
-ALL game code    [███░░░░░░░░░░░░░░░░░] 16.6%    468/ 2828 KB   [███████████░░░░░░░░░]  54.2%  6025/11116
+SHOP (overlay)   [█████░░░░░░░░░░░░░░░] 22.8%     14/   60 KB   [███████████░░░░░░░░░]  56.8%   192/338  
+MENU (overlay)   [███░░░░░░░░░░░░░░░░░] 15.4%     16/  103 KB   [███████████░░░░░░░░░]  53.8%   178/331  
+CASINO (overlay) [█░░░░░░░░░░░░░░░░░░░]  5.5%      6/  106 KB   [█████████░░░░░░░░░░░]  43.1%    84/195  
+BATTLE (overlay) [███░░░░░░░░░░░░░░░░░] 16.8%     24/  143 KB   [███████████░░░░░░░░░]  53.0%   324/611  
+ALL game code    [███░░░░░░░░░░░░░░░░░] 16.8%    476/ 2828 KB   [███████████░░░░░░░░░]  55.1%  6125/11117
 ```
-_(refreshed 2026-12-24 by `tools/readme_progress.py`; only files in the repo count -- `src/*/asmfunc/` is generated asm and uncommitted work is not progress; run `tools/progress.py` for the per-region table)_
+_(refreshed 2026-12-25 by `tools/readme_progress.py`; only files in the repo count -- `src/*/asmfunc/` is generated asm and uncommitted work is not progress; run `tools/progress.py` for the per-region table)_
 <!-- progress:end -->
 
 The SDK regions of the main executable (`sdk_*`, `lib*`, GCC-built) are
