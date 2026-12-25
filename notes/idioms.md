@@ -1753,3 +1753,9 @@ Fix: keep only the range check in the function, then `return SetSlot(&slots[inde
 { case 3: ...; return 1; default: return 0; }`. The same body written directly in the function is 8 B short.
 Example: src/SLES_539.74/func_001AD710.c
 Solved: func_001AD710 (2nd try), func_001AD770 (1st try) (2026-12-25, Opus sprint)
+
+## `void` leaf, null guard before a loop: `beqz p,<ret>; nop; b <test>; lw` , mine `bnez p,+4; nop; b <ret>; nop`: nest the loops in `if (p != NULL)`
+Sign: CLASS structural, same size, score 3, only the guard words differ. The early `return;` is what gives the `bnez` + `b`.
+Fix: `if (node != NULL) { while (node->prev != NULL) { ... } while (node != NULL) { ... } }`, no early return.
+Example: src/SLES_539.74/func_001AF4E0.c
+Solved: func_001AF4E0 (2nd try, 2026-12-25, Opus sprint)
