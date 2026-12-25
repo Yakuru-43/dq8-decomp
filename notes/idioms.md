@@ -1610,3 +1610,81 @@ an inline setter; four `extern const f32` scalars interleave the `swc1` with the
 Fix: `extern f32 D[4]; Vec4 v; v = *(Vec4 *)D;` with `typedef struct { f32 v[4]; } Vec4;`.
 Example: src/SLES_539.74/func_0027D310.c
 Solved: func_0027D310 (6th try) (2026-12-24, Opus sprint)
+
+## Search loop, hoisted count and array base in each other's register (`lw $a0,0($v0); addiu $a2,$v0,N`, mine `$a2`/`$a0`): no `count` local
+Sign: register-only, 4 words. Swapping the two locals' declarations changes nothing.
+Fix: keep the `entries` local, but write the bound as `i < table->count`; the compiler hoists the load itself.
+Example: src/SLES_539.74/func_002B0AC0.c
+Solved: func_002B0AC0 (3rd try) (2026-12-24, Opus sprint)
+
+## `beql $a1,$v0` (the parameter first) in a struct-array search, mine `beql $v0,$a1`: `id == entries[i].id`
+Sign: score 1, only the operands of the compare are swapped; the hit returns the element's address.
+Fix: put the parameter on the left of `==`. (On a plain `s32` array the order in C has no effect: see the
+"loaded element first" entry.)
+Example: src/SLES_539.74/func_002AEBC0.c
+Solved: func_002AEBC0 (2nd try) (2026-12-24, Opus sprint)
+
+## Loop whose `if` body sits after the loop (`slt $a1,$zero,$a1; bnel $a1,$zero,<cold>`, loop exit `b <ret>; nop`, cold block `b` back), mine `blez` with the body inline: `(x > 0) != false`
+Sign: CLASS structural, 12 B short. The original keeps the compare as a value and moves the short `if` body
+out of the loop. In C a plain `if`, an inline helper and an `s32` local with `!` + `continue` all fold to
+`blez`; a `switch` on the compare keeps the `slt` but gives `beqz` + `b` (8 B too long).
+Fix (.cpp): `if ((entries[i].count > 0) != false) { ... }`.
+Example: src/SLES_539.74/func_002B0E60.cpp
+Solved: func_002B0E60 (1st .cpp try after 4 C forms, 2026-12-24, Opus sprint)
+
+## `mov.s $f12,$fN` one slot too late among the integer argument copies of a `jal`: move the float in the callee's prototype
+Sign: reorder-only, 2 words: the original has `daddu $a1; mov.s $f12; daddu $t0`, mine `daddu $a1; daddu $t0; mov.s $f12`.
+Fix: registers do not show where a float sits among the integer parameters, but the schedule does. Declare it
+earlier in the callee's prototype, right after the integer argument set up before it: `f(s32, s32, f32, s32, s32, s32)`
+matched where the float in 5th or last place did not.
+Example: src/SLES_539.74/func_002D6390.c
+Solved: func_002D6390 (1st try from the saved draft, 2026-12-24, Opus sprint)
+
+## `sltu $v0,$zero,p; beql $v0,$zero,<epi>; daddu $v0,$zero,$zero` guard before a body that itself branches, mine `bnez $v0,+3; nop; b <epi>` or `beqz; nop`: a `switch` on the null test
+Sign: a handle wrapper whose `(p != 0) != false` arm holds an inlined test of its own and ends
+`beql $v0,$zero,<epi>; daddu $v0,$zero,$zero; addiu $v0,$zero,1`. With a plain call in the arm the `if` gives the
+`beql`; with a branching arm every `if`/`else`, `&&`, ternary, early return or result local misses (score 4 to 28).
+Fix (.cpp): `switch (p != 0) { case 0: return 0; default: if (HasFlags(p, mask) != 0) { return 1; } return 0; }`.
+Example: src/SLES_539.74/func_00340A90.cpp
+Solved: func_00340A90 (about 24 tries, 2026-12-24, Opus sprint)
+
+## Integer clamp `bltzl v,<join>; v = 0; slti $at,v,N+1; beql $at,$zero,+1; addiu v,$zero,N`, mine `bnez $at,+2; nop` or `bgezl` + `b`: an inline clamp helper with early returns
+Sign: both limits sit in likely-branch delay slots and nothing jumps over them. `if / else if` in place gives
+`bnez $at; nop; addiu` (4 B long, score 16); a nested ternary, or `if / else` with a ternary, gives `bgezl` + `b` (score 22).
+Fix: `static inline s32 ClampLevel(s32 level) { if (level < 0) { return 0; } if (level > 4) { return 4; } return level; }`
+and `level = ClampLevel(level);`.
+Example: src/SLES_539.74/func_003580E0.c
+Solved: func_003580E0 (4th try, 2026-12-24, Opus sprint)
+
+## `void` search loop, cold hit block ends `b <back>; sb` to the loop exit's `b <ret>; nop`, mine falls into `jr $ra`: `break`, not `return`
+Sign: CLASS structural, 4 B short, everything before the hit block's last store already right.
+Fix: leave the loop with `break;` after the store instead of `return;`.
+Example: src/SLES_539.74/func_00358A40.cpp
+Solved: func_00358A40 (2nd try, 2026-12-24, Opus sprint)
+
+## `beqz k; nop; addiu $v0,$zero,1; beq k,$v0; nop; slti $v1,k,2; bnez; slti $at,k,6; beqz; nop; b <ret>; nop`: a `switch` with a range test in its `default`
+Sign: tests 0 then 1 with `nop` slots, then a 2..5 range check whose hit returns the 1 already in `$v0`.
+Listing `case 2:` to `case 5:` builds a jump table; plain `if`s merge 0 and 1 into one `sltiu`.
+Fix: `s32 kind = unit->kind; switch (kind) { case 1: case 0: return 0; default: if (kind >= 2 && kind <= 5)
+{ return 1; } return 0; }` in the function itself (in an inline helper the exits branch backwards, 4 B long).
+Example: src/SLES_539.74/func_0035E590.c
+Solved: func_0035E590 (6th try, 2026-12-24, Opus sprint)
+
+## `slt $at,a,b; bnel $at,$zero` with the loads' registers swapped, mine `slt $v0; bnel $v0`: turn the comparison round
+Sign: CLASS register-only, in an inline `bool` helper ending `daddiu $v0,$zero,1`; the sum should be in `$v1`.
+Fix: `if (used + amount <= total) { return true; } return false;` instead of `total >= used + amount`.
+Example: src/SLES_539.74/func_0035F370.cpp
+Solved: func_0035F370 (4th try, 2026-12-24, Opus sprint)
+
+## `beqz $a1,<short arm>` with the long call arm inline, mine `bnez $a1` with the short arm first: the parameter is a pointer
+Sign: two arms that each return, same size, blocks swapped (12 words), whichever way the test or the arms are written.
+Often the first `jal` has a bare `nop` slot: `$a0`/`$a1` pass straight through, and the callee shows what they are.
+Fix: declare the parameter `char *name`, not `s32`; `if (name)` and `if (name != NULL)` both match, `s32` with the same body does not.
+Example: src/SLES_539.74/func_00370BB0.c
+Solved: func_00370BB0 (5th try, 2026-12-24, Opus sprint)
+
+## `addiu $v1,$zero,K; movz $v1,$zero,$v0; daddu $v0,$v1,$zero` on a call result, mine `daddu $a0,$zero,$zero; addiu $v1,K; movn $a0,$v1,$v0`: the select in a local
+Sign: CLASS structural, 4 B longer, at the final `return f() ? K : 0;`. `== 0 ? 0 : K` gives the same `movn`; an `if` that clears the local gives a branch.
+Fix: `result = f(a, b) ? 2 : 0; return result;`.
+Example: src/SLES_539.74/func_00372940.c
+Solved: func_00372940 (5th try, 2026-12-24, Opus sprint)
