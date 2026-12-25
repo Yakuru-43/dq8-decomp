@@ -1688,3 +1688,16 @@ Sign: CLASS structural, 4 B longer, at the final `return f() ? K : 0;`. `== 0 ? 
 Fix: `result = f(a, b) ? 2 : 0; return result;`.
 Example: src/SLES_539.74/func_00372940.c
 Solved: func_00372940 (5th try, 2026-12-24, Opus sprint)
+
+## `daddiu $a2,$zero,0x40` before a `jal`, also the source of `or $v1,$v1,$a2; sb` in its delay slot: a bitfield set to 1, not a third argument
+Sign: the constant looks shared between a flag RMW (`lbu; addiu -0x41; and; or; sb`) and the call; hand-written masks give `ori`.
+A bitfield plus the bogus argument gives two constants (`daddiu $a3` and `addiu $a2`), 4 B long.
+Fix: `obj->owned = 1;` on a `u8 : 1` field, and drop the argument. Check the callee's asm: it never reads `$a2`.
+Example: src/SLES_539.74/func_0013B650.c
+Solved: func_0013B650 (3rd try, 2026-12-25, Opus sprint)
+
+## Loop back edge `bnez; nop; nop` then the epilogue (one `nop` too many, all else right at `-O3`): `-O4,p`
+Sign: CLASS structural, 4 B short; the only missing word is a `nop` between the loop's delay slot and `ld $ra`. Seen in runtime library code.
+Fix: `// flags: -O4,p` and the plain `while ((node = head) != 0) { ... }`; at `-O3` that loop is rotated differently.
+Example: src/SLES_539.74/func_00100D50.c
+Solved: func_00100D50 (1st try with the flag, 2026-12-25, Opus sprint)
