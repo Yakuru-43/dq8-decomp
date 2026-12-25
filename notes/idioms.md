@@ -1708,3 +1708,11 @@ Sign: score 1, only `srl`/`sra` differs. The field is `u64 tbp0 : 14` (TEX0 read
 Fix: `(u32)tex->tex0.tbp0 >> 5`. `tex->tex0.tbw << 6` needs no cast: it gives the `dsll 6; dsll32 0; dsra32 0`.
 Example: src/SLES_539.74/func_001451E0.c
 Solved: func_001451E0 func_00145250 (2nd try, 2026-12-25, Opus sprint)
+
+## `void` two-arm function, second arm's call falls into its own `ld $ra`, mine ends it `b <back>; nop`: `return;` in the first arm
+Sign: CLASS structural, 4 B long. The first arm ends `b <jr>; ld $ra` in both; the last arm is `jal; ...; ld $ra; jr $ra`
+in the original, and `b` back to the first arm's `b` in mine, written `if (ok) { ... } else { print(); }`.
+Fix: `if (ok) { ...; return; } print();`. The other way round, a `b <back>; nop` in the original is the if/else
+(src/SLES_539.74/func_00163E70.c).
+Example: src/SLES_539.74/func_00165240.c
+Solved: func_00165240 (2nd try, 2026-12-25, Opus sprint)
