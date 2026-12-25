@@ -1716,3 +1716,11 @@ Fix: `if (ok) { ...; return; } print();`. The other way round, a `b <back>; nop`
 (src/SLES_539.74/func_00163E70.c).
 Example: src/SLES_539.74/func_00165240.c
 Solved: func_00165240 (2nd try, 2026-12-25, Opus sprint)
+
+## Constructor storing two vtables in turn, a virtual call after each; mine keeps `addiu $s0,$s1,N` (the vptr's address) across the call: type the parameter as the raw struct
+Sign: CLASS structural, 12 B long, frame 0x30 with `$s0` and `$s1` where the original has 0x20 and `$s0` only, the second
+store `sw $v0,0($s0)` instead of `sw $v0,N($s0)`. The parameter is the C++ class and each store goes through a cast,
+`((Raw *)self)->vtbl = D;`. Inline helpers per store, or an inline `SetVtbl` member, change nothing.
+Fix: the other way round: take and return `Raw *self`, write `self->vtbl = D;`, and cast for the call, `((Obj *)self)->vf0();`.
+Example: src/SLES_539.74/func_001692C0.cpp
+Solved: func_001692C0 (4th try, 2026-12-25, Opus sprint)
