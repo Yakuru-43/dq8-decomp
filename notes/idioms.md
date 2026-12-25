@@ -1745,3 +1745,11 @@ Fix: `inline void AddPoint(list, p) { if (list->count >= 16) { return; } ...; li
 `AddPoint(list, p); return 0;`. The last word (`addu` with the index first) was the byte-offset idiom above (func_0015B190).
 Example: src/SLES_539.74/func_001A5BE0.c
 Solved: func_001A5BE0 (3rd try, 2026-12-25, Opus sprint)
+
+## Range-checked setter: `sw; lw; beql $v1,$v0,<cold>` with `b <ret>; nop` after the `$v0 = 0`, and the cold hit block ending `b <back>` to it, mine 8 B short: null check, store and `switch` in an inline helper
+Sign: CLASS structural, `return 1` block laid out last but branching backwards; the range check has its own `b <ret>; daddu $v0,$zero,$zero`.
+Fix: keep only the range check in the function, then `return SetSlot(&slots[index], state, object);`, where the
+`static inline s32` helper does `if (object == NULL) { return 0; } slot->state = state; switch (slot->state)
+{ case 3: ...; return 1; default: return 0; }`. The same body written directly in the function is 8 B short.
+Example: src/SLES_539.74/func_001AD710.c
+Solved: func_001AD710 (2nd try), func_001AD770 (1st try) (2026-12-25, Opus sprint)
