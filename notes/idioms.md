@@ -1908,3 +1908,11 @@ Sign: CLASS structural, 4 B short. The `(entryId = entry->id) != 0 || ...` form 
 Fix: test the fields plainly in the `while`, then `s32 entryId = entry->id; if (id == (u8)entryId) { return index; }` in the body.
 Example: src/SLES_539.74/func_002E30D0.c
 Solved: func_002E30D0 (about 12 forms, 2026-12-26, Opus sprint)
+
+## Field of a global struct array: `addiu $v0,%lo(D); addu; lw $v0,0x30($v0)`, mine `addiu $v0,%lo(D+0x30); addu; lw $v0,0($v0)`: an element pointer local
+Sign: CLASS reorder+register, score 1; the only word reported is the `lw` offset (the `%lo` addend is masked as a relocation).
+`D[index].field` folds the field offset into the symbol address.
+Fix: `slot = &D[index]; return slot->field;`. The out-of-line `b <back>; daddu $v0,$zero,$zero` of its range check is an
+inline helper with an early `return 0;`, called on the global index.
+Example: src/SLES_539.74/func_003241B0.c
+Solved: func_003241B0 (2nd try, 2026-12-26, Opus sprint)
