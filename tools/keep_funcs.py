@@ -39,6 +39,11 @@ from gen_configs import MAIN_TEXT_REGIONS  # noqa: E402
 BINARIES = ["SLES_539.74", "TITLE", "SHOP", "MENU", "CASINO", "BATTLE"]
 FUNC = re.compile(r"func_([0-9A-Fa-f]{8})")
 DATA = re.compile(r"D_([0-9A-Fa-f]{8})")
+# Overlays know main-executable symbols under splat's unpadded names (func_133F78,
+# D_421AD0). Splat only defines one while some asm of the overlay still uses it, so
+# once C is the last user it is kept here under that exact name: a padded label would
+# rename it and break the overlay's other files (BATTLE, 2026-12-25).
+SHORT = re.compile(r"(?:func|D)_([0-9A-F]{1,7})")
 BLOCK = "// --- labels kept for calls from decompiled code (tools/keep_funcs.py) ---"
 NM = str(a.BIN / "mips64-linux-gnu-nm")
 
@@ -94,7 +99,9 @@ def main():
         missing = sorted({int(m.group(1), 16) for n in needed for m in [FUNC.fullmatch(n)] if m
                           if any(s <= int(m.group(1), 16) < e for s, e in ranges)})
         missing_data = sorted({int(m.group(1), 16) for n in needed for m in [DATA.fullmatch(n)] if m})
-        if not missing and not missing_data:
+        missing_short = sorted({(int(m.group(1), 16), n) for n in needed for m in [SHORT.fullmatch(n)] if m
+                                if binary != "SLES_539.74"})
+        if not missing and not missing_data and not missing_short:
             continue
         if missing:
             print(f"{binary}: {len(missing)} call target(s) without a label: "
@@ -102,7 +109,10 @@ def main():
         if missing_data:
             print(f"{binary}: {len(missing_data)} data symbol(s) without a definition: "
                   + " ".join(f"0x{x:X}" for x in missing_data))
-        total += len(missing) + len(missing_data)
+        if missing_short:
+            print(f"{binary}: {len(missing_short)} main-executable symbol(s) without a definition: "
+                  + " ".join(n for _, n in missing_short))
+        total += len(missing) + len(missing_data) + len(missing_short)
         if args.dry_run:
             continue
         manual = ROOT / "config" / f"symbol_addrs_{binary}.txt"
@@ -113,9 +123,13 @@ def main():
                        re.finditer(r"^func_([0-9A-Fa-f]{8}) =", block, re.M)} | set(missing))
         keep_data = sorted({int(m.group(1), 16) for m in
                             re.finditer(r"^D_([0-9A-Fa-f]{8}) =", block, re.M)} | set(missing_data))
+        keep_short = sorted({(int(m.group(2), 16), m.group(1)) for m in
+                             re.finditer(r"^((?:func|D)_[0-9A-F]{1,7}) = 0x([0-9A-Fa-f]+);", block, re.M)}
+                            | set(missing_short))
         manual.write_text(head.rstrip("\n") + "\n\n" + BLOCK + "\n"
                           + "".join(f"func_{x:08X} = 0x{x:X}; // type:func\n" for x in keep)
-                          + "".join(f"D_{x:08X} = 0x{x:X};\n" for x in keep_data))
+                          + "".join(f"D_{x:08X} = 0x{x:X};\n" for x in keep_data)
+                          + "".join(f"{n} = 0x{x:X};\n" for x, n in keep_short))
     print(f"{total} label(s) to keep"
           + (" (dry run)" if args.dry_run else "; re-run `make split && make -j`"))
 
