@@ -2028,3 +2028,10 @@ The early return on the bad range gives the same 8 B here; an `||` chain folds t
 Fix: `if (0 <= i && i < 4) { switch (f()) { case 1: case 2: case 3: return 1; } } return 0;`, no `default`.
 Example: src/SLES_539.74/func_0016D2B0.c
 Solved: func_0016D2B0 (6th form, 2026-12-26, Opus sprint)
+
+## `bnez $v0,+3; daddu $s0,$v0,$zero; b <epi>; daddu $v0,$zero,$zero` after a call, mine `daddu $s0,$v0; beql $s0,$zero,<epi>` or `beqz $v0,<epi>` with the zero last: an integer assigned inside the condition
+Sign: CLASS structural, right after the `jal`. A pointer result assigned before the `if` gives the `beql $s0` (score 21, 4 B short);
+a pointer assigned in the condition gives `beqz $v0` with the zero moved to the end (score 13, same size).
+Fix: both at once: `s32 party; if ((party = f()) == 0) { return 0; }`, with `f` declared to return `s32`.
+Example: src/SLES_539.74/func_001BFB40.c
+Solved: func_001BFB40 (3rd form, 2026-12-26, Opus sprint)
