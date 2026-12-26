@@ -1865,3 +1865,10 @@ Fix: `for (i = 0; i < N; i++, p++) { if (p->id != 0 && p->id != 3 && p->id != 4)
 end of the body instead swaps the two increments.
 Example: src/SLES_539.74/func_002A1A70.c
 Solved: func_002A1A70 (5th form, 2026-12-26, Opus sprint)
+
+## Search in an array embedded in the struct: `addu $a3,$a0,$v1; lw $v1,0x10($a3)`, later fields at `0x20($a3)`, mine has an extra `addiu $a3,$v1,0x10`: no element pointer local
+Sign: CLASS structural, 4 B long. The array's offset in its owner is folded into every load in the original; an
+`Entry *entry = &table->entries[i];` local makes the compiler build the element's own address.
+Fix: write `table->entries[i].field` at every use.
+Example: src/SLES_539.74/func_002AFC20.c
+Solved: func_002AFBC0 func_002AFC20 (2nd try, 2026-12-26, Opus sprint)
