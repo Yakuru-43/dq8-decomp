@@ -1809,3 +1809,11 @@ the call; an inline helper taking `b - a` does the same.
 Fix: a second assignment to the same local: `value = (f32) max - (f32) min; f(); value += (f32) min; return (s32) value;`.
 Example: src/SLES_539.74/func_0022B5D0.c
 Solved: func_0022B5D0 (3rd try, 2026-12-26, Opus sprint)
+
+## `sw $v1,0xC($sp); lhu $a2,0xE($sp); beqz $a2; lhu $a3,0xC($sp)` (a handle's halves read back), mine `addiu $v1,$sp,0xE; lhu 0($v1)` or `lwc1/swc1`: both halves in locals
+Sign: CLASS structural, 12 to 16 B long. A handle passed as the union by value copies with `lwc1/swc1`; reading `handle.part.x`
+at each use takes the address of the upper half and leaves a `nop` in the first branch slot.
+Fix: `handle.raw = raw; index = handle.part.index; serial = handle.part.serial;` (`u32` locals) before the tests, then early
+`return 0;`s and `return &pool->slots[index];`, in an inline helper whose result the caller stores.
+Example: src/SLES_539.74/func_0024F100.c
+Solved: func_0024F100 (3rd try, 2026-12-26, Opus sprint)
