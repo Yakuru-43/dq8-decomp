@@ -2008,3 +2008,9 @@ Fix: `if (p == NULL) { return 0; }` first. The later `beql $v0,$zero,<epi>; dadd
 needs the positive test in an inline getter (`if (p->loaded != 0) { return f(...); } return 0;`) or a ternary.
 Example: src/SLES_539.74/func_00152970.c
 Solved: func_00152970 (4th round of forms, 2026-12-26, Opus sprint)
+
+## `dsll32 v,x,0; dsrl32 v,v,0; bnel v,$zero` on a 32-bit value: a `u32` tested as `u64`
+Sign: a zero extension of a 32-bit register right before a test against zero (m2c may show `& 0xFFFFFFFF`, which the lint refuses).
+Fix: `if ((u64)mask != 0)` with `u32 mask`.
+Example: src/SLES_539.74/func_00164060.c
+Solved: func_00164060 (1st form, 2026-12-26, Opus sprint)
