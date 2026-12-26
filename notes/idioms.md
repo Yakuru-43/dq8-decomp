@@ -1916,3 +1916,10 @@ Fix: `slot = &D[index]; return slot->field;`. The out-of-line `b <back>; daddu $
 inline helper with an early `return 0;`, called on the global index.
 Example: src/SLES_539.74/func_003241B0.c
 Solved: func_003241B0 (2nd try, 2026-12-26, Opus sprint)
+
+## `beql $v0,$zero,<epi>; daddu $v0,$zero,$zero; lh $v0,N($v1)` at the tail after a call, mine has a `b <next insn>` before the `lh`: a `switch` on the null test in an inline getter
+Sign: CLASS structural, 4 B long, score 9. A handle wrapper calls `f(p, ...)`, reloads `p` and returns `p ? p->field : 0`;
+`(p != 0) != false` with two returns, as a ternary, or in an inline helper all leave the extra `b`.
+Fix (.cpp): `inline s32 GetCount(Record *p) { switch (p != 0) { case 0: return 0; default: return p->field; } }`, called on `*slot`.
+Example: src/SLES_539.74/func_00341EE0.cpp
+Solved: func_00341EE0 (4th try, 2026-12-26, Opus sprint)
