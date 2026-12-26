@@ -2035,3 +2035,11 @@ a pointer assigned in the condition gives `beqz $v0` with the zero moved to the 
 Fix: both at once: `s32 party; if ((party = f()) == 0) { return 0; }`, with `f` declared to return `s32`.
 Example: src/SLES_539.74/func_001BFB40.c
 Solved: func_001BFB40 (3rd form, 2026-12-26, Opus sprint)
+
+## Float range test leaf, nested `bc1tl <ret>; daddu $v0,$zero,$zero` / `bc1fl <ret>; addiu $v0,$zero,1`, `andi 0xFF` only on the compare arms: one `s32` result local, full `else` arms, `(u8)` on the compares
+Sign: mine has `bc1f +3; nop; b; daddu $v0` (early returns, 124 B vs 104) or one spare `b; nop` between the outer arms
+(a `return` in each `else`, 108 B). A `u8` result local fixes the branches but loads 1 with `daddiu` (score 2).
+A leading `c.le.s b,a; bc1t` is `if (b > a)`; `if (a < b)` gives `c.lt.s; bc1f`.
+Fix: `s32 r; if (..) { if (..) { r = (u8)(x < b); } else { r = 1; } } else { r = 1; } return r;`, `s32` return type.
+Example: src/SLES_539.74/func_001F4980.c
+Solved: func_001F4980 (8th form, 2026-12-26, Opus sprint)
