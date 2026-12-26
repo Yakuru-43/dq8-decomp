@@ -2014,3 +2014,9 @@ Sign: a zero extension of a 32-bit register right before a test against zero (m2
 Fix: `if ((u64)mask != 0)` with `u32 mask`.
 Example: src/SLES_539.74/func_00164060.c
 Solved: func_00164060 (1st form, 2026-12-26, Opus sprint)
+
+## Leaf that copies `*arg` to the stack with an `lw/lw/sw/sw` countdown loop, then the stack to a global with an `lq/sq` loop: a struct passed by value
+Sign: no call, frame the size of the struct, `addiu $aN,$zero,size/8; addiu $t0,$sp,0` before anything else, then `lui/addiu %lo(D)` and `lq; sq` (tail `ld; sd`).
+Fix: `void f(s16 mode, Params params) { G = mode; D = params; }` with `extern Params D;`; the first loop is the callee's copy of the parameter.
+Example: src/SLES_539.74/func_001680D0.c
+Solved: func_001680D0 (1st form, 2026-12-26, Opus sprint)
