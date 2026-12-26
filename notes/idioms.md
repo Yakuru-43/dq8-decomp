@@ -1845,3 +1845,10 @@ Sign: CLASS structural, 4 B short. A C++ inline member returning `bool` or `u8` 
 Fix (.c): `static inline u8 IsValid(T *t, s32 i) { return i >= 0 && i < t->capacity; }`, tested with a bare `if`.
 Example: src/SLES_539.74/func_002676B0.c
 Solved: func_002676B0 (3rd try, 2026-12-26, Opus sprint)
+
+## Field of an `extern const` table loaded before a `jal` into an extra `$sX`, the original loads it after the call: call result in a local first
+Sign: CLASS structural, 8 B long, frame 0x10 too big. `if ((f(unit) & entry->mask) == entry->value)` on a `const` table: the
+load of `entry->value` is free to move, and is done before the call whichever side of the `==` it is on.
+Fix: `s64 flags = f(unit); if (entry->value == (flags & entry->mask))`. The `const` stays.
+Example: src/SLES_539.74/func_00299C50.cpp
+Solved: func_00299C50 (3rd try, 2026-12-26, Opus sprint)
