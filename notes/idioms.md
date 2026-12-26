@@ -1967,3 +1967,18 @@ To try several variants in one file, select one with `#if V == N` and pass `-- -
 file, `try_match.py` seemed to compare the first one whatever name it was given.
 Example: src/SLES_539.74/func_00375C10.c
 Solved: func_00375C10 (4th form, 2026-12-26, Opus sprint)
+
+## Constant stores to several globals, the constants' registers swapped (`lui $a0,0x3F80` / `addiu $v1,1`, mine `$v1` / `$a0`) or an `addiu $v1,$zero,-1` placed too late: the asm store order is not the source order
+Sign: CLASS reorder+register, same size, with the stores written in the order the asm shows them. CW moves stores to
+different globals past each other, so the original statements can be in another order.
+Fix: permute the groups of stores. func_003760D0: the two float stores before the `s16` one that the asm stores first.
+func_00377EB0: the gp-relative zeros, then the -1 pair, then the two absolute (`lui`) bytes that the asm stores first.
+Example: src/SLES_539.74/func_003760D0.c, src/SLES_539.74/func_00377EB0.c
+Solved: func_003760D0 (4th form), func_00377EB0 (5th form) (2026-12-26, Opus sprint)
+
+## `void` chain of guards around a last call, every guard a plain `bnez`/`beqz <epi>; nop` and the calls inline, mine `beqz +3; nop; b <epi>; ld $ra`: early `return;` for every guard, the last one too
+Sign: CLASS structural, 16 B long, with `if (g == 0 && f() != 0 && h() == 0) { call(); }` or a one-case `switch`. With early
+returns but a positive last test (`if (h() == 0) { call(); }`) it is still 16 B long, only the last guard wrong.
+Fix: `if (g != 0) { return; } if (f() == 0) { return; } if (h() != 0) { return; } call();`.
+Example: src/SLES_539.74/func_003780E0.c
+Solved: func_003780E0 (4th form, 2026-12-26, Opus sprint)
