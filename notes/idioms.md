@@ -1817,3 +1817,11 @@ Fix: `handle.raw = raw; index = handle.part.index; serial = handle.part.serial;`
 `return 0;`s and `return &pool->slots[index];`, in an inline helper whose result the caller stores.
 Example: src/SLES_539.74/func_0024F100.c
 Solved: func_0024F100 (3rd try, 2026-12-26, Opus sprint)
+
+## Search loop whose increment sits after the loop exit (`slti; bnel <body>; ...; b <ret>; lw` then `addiu i,1; b <test>; addiu p,N`), mine increments inline before the test: the value returned on a hit is a pointer
+Sign: CLASS structural, 8 B short. No loop form changes it with an `s32` result: `for`, `while`, `continue`, `goto`, `switch`,
+an inline helper and a `.cpp` `bool` test all keep the increment inline.
+Fix: type the field and the function's return as a pointer (`char *data;`, `char *f(s32 id)`), with the plain `for` and
+`if (slot->data != NULL && slot->id == id) { return slot->data; }`. Both types were changed together.
+Example: src/SLES_539.74/func_00254A20.c
+Solved: func_00254A20 (about 20 forms, 2026-12-26, Opus sprint)
