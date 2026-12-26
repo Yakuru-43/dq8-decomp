@@ -1982,3 +1982,10 @@ returns but a positive last test (`if (h() == 0) { call(); }`) it is still 16 B 
 Fix: `if (g != 0) { return; } if (f() == 0) { return; } if (h() != 0) { return; } call();`.
 Example: src/SLES_539.74/func_003780E0.c
 Solved: func_003780E0 (4th form, 2026-12-26, Opus sprint)
+
+## Call result guard `daddu $s0,$v0; beql $s0,$zero,<epi>; daddu $v0,$zero,$zero` with two calls inline, mine `bnel $s0,$zero,+3; b <epi>`: a pointer and a positive test
+Sign: CLASS structural, 8 B long, score 17. With a `u32` result both the early return and the positive test give the `bnel`.
+Fix: type the result as a pointer, and `if (file != 0) { data = f(file); return data + g(file); } return 0;`.
+(The early return with a pointer was not tried.)
+Example: src/MENU/func_00460BA0.c
+Solved: MENU func_00460BA0 (3rd form, 2026-12-26, Opus sprint)
