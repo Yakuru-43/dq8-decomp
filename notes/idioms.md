@@ -1802,3 +1802,10 @@ returns is 8 B short; nested with a `return;` after the inner `if` gives the rig
 Fix: `if (work->current < 0) { return; } if (work->time != time) { work->time = time; f(...); }`, nothing after it.
 Example: src/SLES_539.74/func_0020B7B0.c
 Solved: func_0020B7B0 (8th form tried, 2026-12-26, Opus sprint)
+
+## Float computed before a `jal` and kept in `$f20` (`jal; sub.s $f20,$f1,$f0`), mine saves both parameters in `$s0`/`$s1` and computes after the call: update the local after the call
+Sign: CLASS structural, 4 B short. A local used once (`range = b - a; f(); return range + a;`) is moved down to its use, past
+the call; an inline helper taking `b - a` does the same.
+Fix: a second assignment to the same local: `value = (f32) max - (f32) min; f(); value += (f32) min; return (s32) value;`.
+Example: src/SLES_539.74/func_0022B5D0.c
+Solved: func_0022B5D0 (3rd try, 2026-12-26, Opus sprint)
