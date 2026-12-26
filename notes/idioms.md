@@ -1787,3 +1787,11 @@ Splat names an overlay's references to main-executable code and data without lea
 Fix: write the name exactly as the overlay's asm/linker auto file spells it (grep the address there). Never add a padded label for such an address to config/symbol_addrs_<OVL>.txt: splat then renames the symbol and every other file of the overlay that uses the unpadded name stops linking. Exception: gp-relative data (0x3DXXXX-0x3EXXXX reached through $gp) has no splat name, so it keeps padded `D_003EXXXX` with a keep_funcs entry.
 Example: src/BATTLE/func_0047C730.c (func_133F78)
 Solved: 2026-12-26, sprint paused 25/12 22:01 by five files with padded names (func_0047C3E0, func_0047C730, func_0047D900, func_0047DE50, SHOP func_0046C930).
+
+## Local lookup table copied to the stack by a `lw/lw/sw/sw` countdown loop, mine two `lq`/`sq`: extern the array, copy through a struct cast
+Sign: `addiu $a1,$zero,4; lw; lw; sw; sw; bgtz $a1` from a global to `$sp`, then `lw 0($sp + i*4)`. The original is
+likely `s32 table[8] = {...}`; `Table table = D;` with `extern Table D` gives `lq`/`sq` (24 B short, CLASS structural).
+Fix: `extern s32 D[8]; Table table; table = *(Table *)D;` with `typedef struct { s32 ids[8]; } Table;` (same
+fix as the `char *tags[2]` entry above, larger table).
+Example: src/SLES_539.74/func_00207CD0.c
+Solved: func_00207CD0 (2nd try, 2026-12-26, Opus sprint)
