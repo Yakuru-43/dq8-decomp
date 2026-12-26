@@ -2020,3 +2020,11 @@ Sign: no call, frame the size of the struct, `addiu $aN,$zero,size/8; addiu $t0,
 Fix: `void f(s16 mode, Params params) { G = mode; D = params; }` with `extern Params D;`; the first loop is the callee's copy of the parameter.
 Example: src/SLES_539.74/func_001680D0.c
 Solved: func_001680D0 (1st form, 2026-12-26, Opus sprint)
+
+## Range-checked `switch` ending `b <epi>; v0 = 0; b <epi>; v0 = 1; v0 = 0; <epi>: ld $ra`, mine has a dead `b <epi>; ld $ra` before the last zero: one shared `return 0`
+Sign: CLASS structural, 8 B long, score 11, with a `default: return 0;` (or a `return 0;` after the switch) inside the range check and
+another `return 0;` after it. The two zeros look like two returns, but the first is the shared one copied into the `b`'s delay slot.
+The early return on the bad range gives the same 8 B here; an `||` chain folds to `addiu -1; sltiu 3`.
+Fix: `if (0 <= i && i < 4) { switch (f()) { case 1: case 2: case 3: return 1; } } return 0;`, no `default`.
+Example: src/SLES_539.74/func_0016D2B0.c
+Solved: func_0016D2B0 (6th form, 2026-12-26, Opus sprint)
