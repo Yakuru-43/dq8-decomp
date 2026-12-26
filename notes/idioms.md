@@ -1995,3 +1995,16 @@ Sign: CLASS structural, score 15-16, first diff right after the `jal`: mine copi
 Fix: `if ((task = f(work)) != NULL) { ... }` instead of `task = f(work); if (task != NULL)`.
 Example: src/BATTLE/func_00473430.c
 Solved: BATTLE func_00473430, func_00474C70 (2nd form each, 2026-12-26, Opus sprint)
+
+## Loop tested at the top, `beql $at,$zero,<epi>; ld $ra` and a back edge `b <top>; lw` that reloads the tested global, mine enters with `b <test>` and tests at the bottom: `while (1)` with a `break`
+Sign: CLASS structural, score 17, same size, with the plain `while (G - start < count) { ... }`.
+Fix: `while (1) { if (G - start >= count) { break; } ... }`.
+Example: src/SLES_539.74/func_0015F4A0.c
+Solved: func_0015F4A0 (2nd form, 2026-12-26, Opus sprint)
+
+## Null arm `b <epi>; daddu $v0,$zero,$zero` laid out before the inlined search loop's cold hit block (`b <back>; lw`), mine has it after, falling into `ld $ra`: early return on the null pointer
+Sign: CLASS structural, 4 B short, score 10, with `if (p != NULL) { ...; } return 0;` or an `else`; a ternary is 4 B long.
+Fix: `if (p == NULL) { return 0; }` first. The later `beql $v0,$zero,<epi>; daddu $v0,$zero,$zero` around the last call
+needs the positive test in an inline getter (`if (p->loaded != 0) { return f(...); } return 0;`) or a ternary.
+Example: src/SLES_539.74/func_00152970.c
+Solved: func_00152970 (4th round of forms, 2026-12-26, Opus sprint)
