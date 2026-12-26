@@ -90,8 +90,6 @@ def main():
                 provided |= set(re.findall(r"^(\w+) = ", f.read_text(), re.M))
 
         ranges = text_ranges(binary)
-        if binary != "SLES_539.74":  # overlay C may call main-executable functions too
-            ranges += text_ranges("SLES_539.74")
         needed = nm_names(["--undefined-only"], src_objs) - provided
         missing = sorted({int(m.group(1), 16) for n in needed for m in [FUNC.fullmatch(n)] if m
                           if any(s <= int(m.group(1), 16) < e for s, e in ranges)})
