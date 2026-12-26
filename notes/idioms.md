@@ -1895,3 +1895,9 @@ Fix: `f32 rate = 1.0f; ... G += dt * rate;`. The final test was `c.lt.s; bc1f` (
 `if (120.0f < G)`, where `G > 120.0f` gave `c.le.s; bc1t`.
 Example: src/SLES_539.74/func_002C1850.c
 Solved: func_002C1850 (2nd try, 2026-12-26, Opus sprint)
+
+## `dsll32 $a0,$sN,0; dsra32 $a0,$a0,0` on an untouched argument right before its `sw`: an `s64` parameter
+Sign: a setter stores an incoming argument in a word field, sign-extending it from 32 bits first; no arithmetic on it.
+Fix: declare the parameter `s64` (`void f(s32 a, s32 b, s32 index, s64 value)`) and assign it to the `s32` field.
+Example: src/SLES_539.74/func_002D5230.c
+Solved: func_002D5230 (1st try, 2026-12-26, Opus sprint)
