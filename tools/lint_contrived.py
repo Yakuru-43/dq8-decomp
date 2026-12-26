@@ -23,8 +23,13 @@ Rules:
   include-asm     INCLUDE_ASM / GLOBAL_ASM / INCLUDE_RODATA or `.incbin`
   pragma          any `#pragma` (optimisation or scheduling switches)
   text-section    data placed in a `.text` section with __attribute__
+  padded-xref     overlay code naming main-executable code or data `func_00XXXXXX` /
+                  `D_00XXXXXX` where the overlay knows it as splat's unpadded
+                  `func_XXXXXX` / `D_XXXXXX` (notes/idioms.md); not a contrived-C rule,
+                  but every match runs this lint, so it is caught before the commit
 """
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -87,6 +92,43 @@ def comma_exprs(code):
     return found
 
 
+PADDED = re.compile(r"\b(func|D)_00([0-9A-F]{6})\b")
+
+
+def padded_xrefs(path, code):
+    """(offset, message) for main-executable names an overlay must spell unpadded."""
+    try:
+        parts = Path(path).resolve().relative_to(ROOT).parts
+    except ValueError:
+        return []
+    if len(parts) != 3 or parts[0] != "src" or parts[1] == "SLES_539.74":
+        return []
+    binary = parts[1]
+    head = ROOT / "extract" / f"{binary}.head"
+    if not head.exists():
+        return []
+    data = head.read_bytes()
+    _, _, vram, text, _, _ = struct.unpack_from("<4sIIIII", data)
+    start, end = vram + len(data), vram + len(data) + text   # as keep_funcs.text_ranges
+    auto = "".join((ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt").read_text()
+                   for k in ("funcs", "syms")
+                   if (ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt").exists())
+    labels = ROOT / "config" / f"symbol_addrs_{binary}.txt"
+    labels = labels.read_text() if labels.exists() else ""
+    out = []
+    for m in PADDED.finditer(code):
+        pre, digits = m.groups()
+        addr, short = int(digits, 16), f"{pre}_{digits.lstrip('0') or '0'}"
+        if start <= addr < end:
+            continue                       # the overlay's own code: padded is right
+        if re.search(rf"^{m.group(0)} = ", labels, re.M):
+            continue                       # already defined by a label: consistent, links
+        if pre == "D" and not re.search(rf"^{short} = ", auto, re.M):
+            continue                       # gp-relative data has no splat name: keep_funcs path
+        out.append((m.start(), f"padded-xref: use {short}, the overlay's name for 0x{addr:X}"))
+    return out
+
+
 def lint(path):
     raw = Path(path).read_text(errors="replace")
     if "// permuter-artifact" in "\n".join(raw.splitlines()[:5]):
@@ -140,6 +182,11 @@ def lint(path):
         hit(m.start(), "pragma")
     for m in TEXT_SECTION.finditer(nocomment):
         hit(m.start(), "text-section")
+    seen = set()
+    for off, rule in padded_xrefs(path, code):
+        if rule not in seen:
+            seen.add(rule)
+            hit(off, rule)
     return out
 
 
