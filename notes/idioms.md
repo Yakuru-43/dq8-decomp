@@ -1795,3 +1795,10 @@ Fix: `extern s32 D[8]; Table table; table = *(Table *)D;` with `typedef struct {
 fix as the `char *tags[2]` entry above, larger table).
 Example: src/SLES_539.74/func_00207CD0.c
 Solved: func_00207CD0 (2nd try, 2026-12-26, Opus sprint)
+
+## `void` "set if changed": `bltz id,<end>` then `c.eq.s; bc1f <body>; nop; b <epi>; ld $ra`, the body last with `b <back>; nop`: early return on the id, then a positive `!=`
+Sign: CLASS structural, 4 to 16 B short. Both tests nested gives `bc1t` over an inline body (76 B for 92); both as early
+returns is 8 B short; nested with a `return;` after the inner `if` gives the right blocks but `bc1fl` with the store in its slot.
+Fix: `if (work->current < 0) { return; } if (work->time != time) { work->time = time; f(...); }`, nothing after it.
+Example: src/SLES_539.74/func_0020B7B0.c
+Solved: func_0020B7B0 (8th form tried, 2026-12-26, Opus sprint)
