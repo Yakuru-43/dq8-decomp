@@ -7,7 +7,7 @@ typedef struct {
 } Args;
 
 extern s32 func_00472620(char *);
-extern void func_002BE1B0(void *, s32, s32);
+extern void func_2BE1B0(void *, s32, s32);
 
 s32 func_0047A0B0(void *self, s32 argc, Args *args) {
     s32 index;
@@ -17,7 +17,7 @@ s32 func_0047A0B0(void *self, s32 argc, Args *args) {
         if (index < 0) {
             return 1;
         }
-        func_002BE1B0(self, index, 0);
+        func_2BE1B0(self, index, 0);
         return 0;
     }
     return 1;
