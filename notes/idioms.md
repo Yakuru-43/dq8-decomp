@@ -1832,3 +1832,16 @@ test gives the right slots but adds a `b` back after the else arm (4 B long); a 
 Fix: keep both tests nested and positive, and end the `else` arm with `return;`: `if (on) { if (!done) { ... } else { ...; return; } }`.
 Example: src/SLES_539.74/func_00264250.c
 Solved: func_00264250 (9th form tried, 2026-12-26, Opus sprint)
+
+## Float scale constant loaded at the top (`lw $a1; lui $v0,0x2F80; lui $v1; mtc1 $v0,$f1`), before the integer work it scales, mine loads it last, just before the `mul.s`: an inline helper does the integer work
+Sign: CLASS reorder+register, same size. A random number leaf: `*seed = *seed * K + 1;`, then `2^-32 * (f32)(u32)*seed`.
+A `f32 scale` local set first changes nothing.
+Fix: step the seed in a `static inline u32 Next(s32 *seed)` and write `scale * (f32)Next(seed)`, constant on the left.
+Example: src/SLES_539.74/func_002681D0.c
+Solved: func_002681D0 (3rd try, 2026-12-26, Opus sprint)
+
+## `slt; andi $v1,$v1,0xFF; bnel $v1` after an inlined `i >= 0 && i < n`, only the `andi` missing in a `.cpp`: a `u8` helper in plain C
+Sign: CLASS structural, 4 B short. A C++ inline member returning `bool` or `u8` drops the `andi`.
+Fix (.c): `static inline u8 IsValid(T *t, s32 i) { return i >= 0 && i < t->capacity; }`, tested with a bare `if`.
+Example: src/SLES_539.74/func_002676B0.c
+Solved: func_002676B0 (3rd try, 2026-12-26, Opus sprint)
