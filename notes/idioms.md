@@ -1943,3 +1943,18 @@ Fix: `if (x != 0) { return 1; } return 0;` (CW still makes the `sltu`). If only 
 (score 2), put the outer guard's zero in an `else`: `if (a >= 0) { if (b >= 0) { ... } } else { return 0; } return 0;`.
 Example: src/SLES_539.74/func_00361200.c
 Solved: func_00361200 (about 24 forms, 2026-12-26, Opus sprint)
+
+## Wait loop `lw; sltu $v0,$zero,$v0; xori $v0,$v0,0x1; bnez $v0,<body>; nop` on a global: an inline `bool` with the `!` inside, tested bare
+Sign: CLASS structural, score 3, same size: `while (!IsDone())` with `return 0 < G;` folds to `nop; nop; beqz`.
+`while (IsRunning() != false)` keeps the `xori` but adds an `andi 0xFF` (4 B long).
+Fix (.cpp): `static inline bool IsRunning(void) { return !(0 < G); }` with a `u32` global, and `while (IsRunning()) { ... }`.
+Same code as the `(0 < G) ^ 1` spelling above, without the `^ 1`.
+Example: src/SLES_539.74/func_00361CE0.cpp
+Solved: func_00361CE0 (3rd try, 2026-12-26, Opus sprint)
+
+## Two guards before a call, each with its own `b <epi>; daddu $v0,$zero,$zero`, the second one `bnel $v0,$zero,<rest>`; mine `beqz` to one shared zero: nest the second guard, first guard's zero in the `else`
+Sign: CLASS structural, 8 B short with `if (g == NULL || f() == 0) { return 0; }`. The tail is `beql p,$zero,<epi>; v0 = 0; b <next insn>; lb`.
+Fix: `if (g != NULL) { if (f() == 0) { return 0; } } else { return 0; }`, then `return GetLevel(find(id));`, `GetLevel` a
+`static inline` null-checking getter with two returns (it gives the `b` to the next instruction). Both were changed together.
+Example: src/SLES_539.74/func_00362460.c
+Solved: func_00362460 (2nd try, 2026-12-26, Opus sprint)
