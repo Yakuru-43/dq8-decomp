@@ -7,10 +7,10 @@ typedef struct {
 } Args;
 
 s32 func_0047DEA0(void *self);
-void func_0018AAD0(void *self, s32 id, f32 rate);
+void func_18AAD0(void *self, s32 id, f32 rate);
 
 s32 func_0047DE50(void *self, s32 argc, Args *args) {
     func_0047DEA0(self);
-    func_0018AAD0(self, args->id, 1.0f);
+    func_18AAD0(self, args->id, 1.0f);
     return 0;
 }

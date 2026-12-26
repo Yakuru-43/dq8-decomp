@@ -1780,3 +1780,10 @@ stores and falls into the epilogue instead of branching back; an `if`/`else` wit
 Fix: a `static inline s32` helper with an early `return -1;` and a final `return -1;`, and `G = Helper(...);`.
 Example: src/SLES_539.74/func_001D02D0.c
 Solved: func_001D02D0 (3rd try, 2026-12-25, Opus sprint)
+
+## Overlay code referencing the main executable: use splat's unpadded names (`func_133F78`, `D_421AD0`), not `func_00133F78`
+Sign: LINK, `undefined reference to func_00133F78` (or `D_00421AD0`) in an overlay (BATTLE, MENU, SHOP, CASINO, TITLE); the same build can also break other files of that overlay.
+Splat names an overlay's references to main-executable code and data without leading zeros, and lists them in linker/<OVL>_undefined_funcs_auto.txt / _undefined_syms_auto.txt. Most overlay C already uses those names.
+Fix: write the name exactly as the overlay's asm/linker auto file spells it (grep the address there). Never add a padded label for such an address to config/symbol_addrs_<OVL>.txt: splat then renames the symbol and every other file of the overlay that uses the unpadded name stops linking. Exception: gp-relative data (0x3DXXXX-0x3EXXXX reached through $gp) has no splat name, so it keeps padded `D_003EXXXX` with a keep_funcs entry.
+Example: src/BATTLE/func_0047C730.c (func_133F78)
+Solved: 2026-12-26, sprint paused 25/12 22:01 by five files with padded names (func_0047C3E0, func_0047C730, func_0047D900, func_0047DE50, SHOP func_0046C930).
