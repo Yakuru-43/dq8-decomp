@@ -1901,3 +1901,10 @@ Sign: a setter stores an incoming argument in a word field, sign-extending it fr
 Fix: declare the parameter `s64` (`void f(s32 a, s32 b, s32 index, s64 value)`) and assign it to the `s32` field.
 Example: src/SLES_539.74/func_002D5230.c
 Solved: func_002D5230 (1st try, 2026-12-26, Opus sprint)
+
+## `andi $v1,$a0,0xFF` on a byte the loop test just read, in a loop whose other `||` tests sit after the body (`beqz $a0,<cold>`), mine has no `andi`: an `s32` local cast back to `u8`
+Sign: CLASS structural, 4 B short. The `(entryId = entry->id) != 0 || ...` form of the `u8` local entry above gives the
+`andi` but puts the `||` tests inline before the body (4 B long); a `u8` local set in the body gives no `andi`.
+Fix: test the fields plainly in the `while`, then `s32 entryId = entry->id; if (id == (u8)entryId) { return index; }` in the body.
+Example: src/SLES_539.74/func_002E30D0.c
+Solved: func_002E30D0 (about 12 forms, 2026-12-26, Opus sprint)
