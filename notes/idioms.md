@@ -1929,3 +1929,17 @@ Sign: CLASS structural, 8 B long (early returns) or 16 B long (early return on t
 Fix (.cpp): `if (p != NULL && IsActive() != false) { obj = f(p); if (obj != NULL) { g(obj); } }`, `IsActive` an inline `bool` helper.
 Example: src/SLES_539.74/func_00353050.cpp
 Solved: func_00353050 (3rd try, 2026-12-26, Opus sprint)
+
+## Clamp `slt $at,max,v; movn $s0,$v0,$at` (result in the value's register), mine `movz $v0,$s0,$at` (result in max's): the value first in the ternary
+Sign: CLASS structural, score 4, same size; the select and the copies after it use the other register.
+`v > max ? max : v` and `max < v ? max : v` give the `movz`; `if (v > max) { v = max; }` gives a branch.
+Fix: `if (v >= 0) { v = v <= max ? v : max; } else { v = 0; }`.
+Example: src/SLES_539.74/func_0035D530.c
+Solved: func_0035D530 (5th form, 2026-12-26, Opus sprint)
+
+## Leaf tail `b <ret>; sltu $v0,$zero,$v0; b <ret>; daddu $v0,$zero,$zero; daddu $v0,$zero,$zero`, two nested guards each with its own zero, mine merges the zeros or adds `b; nop`: write the last test as an `if`
+Sign: CLASS structural, 4 B long or 8 to 16 B short, with `return x != 0;` under the two guards.
+Fix: `if (x != 0) { return 1; } return 0;` (CW still makes the `sltu`). If only the two `bltz` targets are then swapped
+(score 2), put the outer guard's zero in an `else`: `if (a >= 0) { if (b >= 0) { ... } } else { return 0; } return 0;`.
+Example: src/SLES_539.74/func_00361200.c
+Solved: func_00361200 (about 24 forms, 2026-12-26, Opus sprint)
