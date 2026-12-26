@@ -275,6 +275,8 @@ segments:
       - [0xDBC0, c, func_0046C880]
       - [0xDBE0, c, func_0046C8A0]
       - [0xDC10, asm, text_46C8D0]
+      - [0xDC70, c, func_0046C930]
+      - [0xDCC0, asm, text_46C980]
       - [0xDEA0, c, func_0046CB60]
       - [0xDF50, c, func_0046CC10]
       - [0xDF90, asm, text_46CC50]
