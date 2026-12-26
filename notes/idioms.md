@@ -1872,3 +1872,18 @@ Sign: CLASS structural, 4 B long. The array's offset in its owner is folded into
 Fix: write `table->entries[i].field` at every use.
 Example: src/SLES_539.74/func_002AFC20.c
 Solved: func_002AFBC0 func_002AFC20 (2nd try, 2026-12-26, Opus sprint)
+
+## Two nearby globals loaded `lui $v1; lui $v0; lw $a1,%lo(A)($v1); lw $v1,%lo(B)($v0)`, mine `lui $v0; lw; lui $v0; lw`: fields of one global struct
+Sign: CLASS reorder+register, score 3, same size, two separate externs with `section(".data")`. A lower address in
+the same block is used as an object elsewhere (here `D_0042CDB0`, passed by func_002B6030).
+Fix: `extern Tables D_0042CDB0;` with the two globals as its fields at +0x10 and +0x2C; no `section` attribute needed.
+Example: src/SLES_539.74/func_002B8330.c
+Solved: func_002B8330 (4th try, 2026-12-26, Opus sprint)
+
+## Null test before a call, `beql p,$zero,<epi>; addiu $v0,$zero,-1` on both arms and the first arm ending `b <epi>; nop`, mine `bnez p` with the call or the -1 moved: pointer fields and one result local
+Sign: CLASS structural, 8 to 12 B long. With `s32` fields no form tried matched (early returns, ternary, `switch`, result local).
+With pointer fields, a `return` per arm is 3 words off (the first `beql` stops at the arm's own `b <epi>; ld $ra`).
+Fix: type the tested fields as pointers (`char *`), and `if (p != NULL) { result = f(p, ...); } else { result = -1; }` in each
+arm with a single `return result;`. The same source with `s32` fields is 12 B long.
+Example: src/SLES_539.74/func_002B9460.c
+Solved: func_002B9460 (10th form, 2026-12-26, Opus sprint)
