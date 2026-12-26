@@ -1887,3 +1887,11 @@ Fix: type the tested fields as pointers (`char *`), and `if (p != NULL) { result
 arm with a single `return result;`. The same source with `s32` fields is 12 B long.
 Example: src/SLES_539.74/func_002B9460.c
 Solved: func_002B9460 (10th form, 2026-12-26, Opus sprint)
+
+## `lui 0x3F80; mtc1` then `adda.s $f1(0.0),$f2; madd.s $f2,$f12,$f3(1.0)`, a multiply by 1.0f, mine a plain `add.s`: the factor is a local
+Sign: CLASS structural, 16 B short; the original really multiplies by 1.0f. `adda.s zero,x; madd.s` is just `x + a * b`.
+A literal `dt * 1.0f` is folded away before the `madd` is formed.
+Fix: `f32 rate = 1.0f; ... G += dt * rate;`. The final test was `c.lt.s; bc1f` (constant on the left, see above):
+`if (120.0f < G)`, where `G > 120.0f` gave `c.le.s; bc1t`.
+Example: src/SLES_539.74/func_002C1850.c
+Solved: func_002C1850 (2nd try, 2026-12-26, Opus sprint)
