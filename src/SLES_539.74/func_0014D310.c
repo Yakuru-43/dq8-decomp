@@ -1,0 +1,25 @@
+// range: 0x14D310 0x14D380
+#include "common.h"
+
+extern void func_0013B790(s128 *, s128 *, f32);
+
+/* Reads the vector at +0x40, scaled by 256 when its format byte is 8. */
+void func_0014D310(char **arg0, s128 *arg1) {
+    char *p;
+    s32 val;
+
+    p = *arg0;
+    if (p == NULL) {
+        return;
+    }
+    *arg1 = *(s128 *)(p + 0x40);
+    p = *arg0;
+    if (p != NULL) {
+        val = *(u8 *)(p + 0x11);
+    } else {
+        val = 0x20;
+    }
+    if (val == 8) {
+        func_0013B790(arg1, arg1, 256.0f);
+    }
+}
