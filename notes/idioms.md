@@ -1825,3 +1825,10 @@ Fix: type the field and the function's return as a pointer (`char *data;`, `char
 `if (slot->data != NULL && slot->id == id) { return slot->data; }`. Both types were changed together.
 Example: src/SLES_539.74/func_00254A20.c
 Solved: func_00254A20 (about 20 forms, 2026-12-26, Opus sprint)
+
+## `void` leaf, nested if/else: `bnez <else>; nop` and first arm ending `sb; b <ret>; nop`, mine `bnel; sh` and `b <ret>; sb`: `return;` at the end of the last arm
+Sign: CLASS structural, 8 B short, only the delay slots differ (the original leaves them empty). An early return on the outer
+test gives the right slots but adds a `b` back after the else arm (4 B long); a `return;` in the first arm is worse.
+Fix: keep both tests nested and positive, and end the `else` arm with `return;`: `if (on) { if (!done) { ... } else { ...; return; } }`.
+Example: src/SLES_539.74/func_00264250.c
+Solved: func_00264250 (9th form tried, 2026-12-26, Opus sprint)
