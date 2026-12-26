@@ -1989,3 +1989,9 @@ Fix: type the result as a pointer, and `if (file != 0) { data = f(file); return 
 (The early return with a pointer was not tried.)
 Example: src/MENU/func_00460BA0.c
 Solved: MENU func_00460BA0 (3rd form, 2026-12-26, Opus sprint)
+
+## `beqz $v0,<epi>; daddu $s0,$v0,$zero` (raw call result tested, the copy in the delay slot), mine `daddu $s0,$v0; beqz $s0; nop` or `beql $s0`: assign inside the condition
+Sign: CLASS structural, score 15-16, first diff right after the `jal`: mine copies to `$s0` first and tests `$s0`.
+Fix: `if ((task = f(work)) != NULL) { ... }` instead of `task = f(work); if (task != NULL)`.
+Example: src/BATTLE/func_00473430.c
+Solved: BATTLE func_00473430, func_00474C70 (2nd form each, 2026-12-26, Opus sprint)
