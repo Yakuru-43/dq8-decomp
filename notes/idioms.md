@@ -1852,3 +1852,16 @@ load of `entry->value` is free to move, and is done before the call whichever si
 Fix: `s64 flags = f(unit); if (entry->value == (flags & entry->mask))`. The `const` stays.
 Example: src/SLES_539.74/func_00299C50.cpp
 Solved: func_00299C50 (3rd try, 2026-12-26, Opus sprint)
+
+## Last of several `return 0` guards `bnel $v0,$zero,<epi>; daddu $v0,$zero,$zero`, then `beq x,K,<call>; nop; b <epi>; v0 = 0; jal`, mine inverts the guard or shares one `v0 = 0` stub: a one-case `switch`
+Sign: CLASS structural, same size, score 8 to 11. With an `if (x == K)` tail either the guard or the tail is right, never both.
+Fix: plain early-return guards, then `switch (e->kind) { case K: return f(e, obj) > 0; default: return 0; }`.
+Example: src/SLES_539.74/func_0029CC00.c
+Solved: func_0029CC00 func_0029CC60 (1st try from the saved drafts, 2026-12-26, Opus sprint)
+
+## Array check loop, `beqz v; beq v,3; beq v,4` to an increment block after the loop exit (`i++; b <test>; p++`), mine increments inline: `&&` of `!=`, not a `switch`
+Sign: CLASS structural, 8 B short. A `switch` with `case 4: case 3: case 0:` gives the right compares but keeps the increment inline.
+Fix: `for (i = 0; i < N; i++, p++) { if (p->id != 0 && p->id != 3 && p->id != 4) { return 0; } } return 1;`. `p++` at the
+end of the body instead swaps the two increments.
+Example: src/SLES_539.74/func_002A1A70.c
+Solved: func_002A1A70 (5th form, 2026-12-26, Opus sprint)
