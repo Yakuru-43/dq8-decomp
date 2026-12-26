@@ -1958,3 +1958,34 @@ Fix: `if (g != NULL) { if (f() == 0) { return 0; } } else { return 0; }`, then `
 `static inline` null-checking getter with two returns (it gives the `b` to the next instruction). Both were changed together.
 Example: src/SLES_539.74/func_00362460.c
 Solved: func_00362460 (2nd try, 2026-12-26, Opus sprint)
+
+## `daddu $s0,$a2; sb $a2,0($a0)` (the parameter stored from its argument register after its saved copy), mine `sb $s0`: a `u32` local copy of the `s32` parameter
+Sign: CLASS reorder+register, 1 word. An `s32` local, a `u32` parameter, a `(u8)` cast on the store and an inline setter all
+keep `sb $s0`.
+Fix: `u32 n = count; table->count = count;`, then `n` for the size and the element count of the array new.
+To try several variants in one file, select one with `#if V == N` and pass `-- -O3 -DV=N`: with several functions in the
+file, `try_match.py` seemed to compare the first one whatever name it was given.
+Example: src/SLES_539.74/func_00375C10.c
+Solved: func_00375C10 (4th form, 2026-12-26, Opus sprint)
+
+## Constant stores to several globals, the constants' registers swapped (`lui $a0,0x3F80` / `addiu $v1,1`, mine `$v1` / `$a0`) or an `addiu $v1,$zero,-1` placed too late: the asm store order is not the source order
+Sign: CLASS reorder+register, same size, with the stores written in the order the asm shows them. CW moves stores to
+different globals past each other, so the original statements can be in another order.
+Fix: permute the groups of stores. func_003760D0: the two float stores before the `s16` one that the asm stores first.
+func_00377EB0: the gp-relative zeros, then the -1 pair, then the two absolute (`lui`) bytes that the asm stores first.
+Example: src/SLES_539.74/func_003760D0.c, src/SLES_539.74/func_00377EB0.c
+Solved: func_003760D0 (4th form), func_00377EB0 (5th form) (2026-12-26, Opus sprint)
+
+## `void` chain of guards around a last call, every guard a plain `bnez`/`beqz <epi>; nop` and the calls inline, mine `beqz +3; nop; b <epi>; ld $ra`: early `return;` for every guard, the last one too
+Sign: CLASS structural, 16 B long, with `if (g == 0 && f() != 0 && h() == 0) { call(); }` or a one-case `switch`. With early
+returns but a positive last test (`if (h() == 0) { call(); }`) it is still 16 B long, only the last guard wrong.
+Fix: `if (g != 0) { return; } if (f() == 0) { return; } if (h() != 0) { return; } call();`.
+Example: src/SLES_539.74/func_003780E0.c
+Solved: func_003780E0 (4th form, 2026-12-26, Opus sprint)
+
+## Call result guard `daddu $s0,$v0; beql $s0,$zero,<epi>; daddu $v0,$zero,$zero` with two calls inline, mine `bnel $s0,$zero,+3; b <epi>`: a pointer and a positive test
+Sign: CLASS structural, 8 B long, score 17. With a `u32` result both the early return and the positive test give the `bnel`.
+Fix: type the result as a pointer, and `if (file != 0) { data = f(file); return data + g(file); } return 0;`.
+(The early return with a pointer was not tried.)
+Example: src/MENU/func_00460BA0.c
+Solved: MENU func_00460BA0 (3rd form, 2026-12-26, Opus sprint)
