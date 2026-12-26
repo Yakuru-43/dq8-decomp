@@ -1923,3 +1923,9 @@ Sign: CLASS structural, 4 B long, score 9. A handle wrapper calls `f(p, ...)`, r
 Fix (.cpp): `inline s32 GetCount(Record *p) { switch (p != 0) { case 0: return 0; default: return p->field; } }`, called on `*slot`.
 Example: src/SLES_539.74/func_00341EE0.cpp
 Solved: func_00341EE0 (4th try, 2026-12-26, Opus sprint)
+
+## `void` function, pointer guard then a kept bool: `beqz $a0,<epi>` ... `xori; sltiu; beqz $v1,<epi>; nop; jal`, mine `bnez $v1,+3; nop; b <epi>; ld $ra`: join both tests with `&&`
+Sign: CLASS structural, 8 B long (early returns) or 16 B long (early return on the pointer, positive bool test after it).
+Fix (.cpp): `if (p != NULL && IsActive() != false) { obj = f(p); if (obj != NULL) { g(obj); } }`, `IsActive` an inline `bool` helper.
+Example: src/SLES_539.74/func_00353050.cpp
+Solved: func_00353050 (3rd try, 2026-12-26, Opus sprint)
