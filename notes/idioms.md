@@ -1958,3 +1958,12 @@ Fix: `if (g != NULL) { if (f() == 0) { return 0; } } else { return 0; }`, then `
 `static inline` null-checking getter with two returns (it gives the `b` to the next instruction). Both were changed together.
 Example: src/SLES_539.74/func_00362460.c
 Solved: func_00362460 (2nd try, 2026-12-26, Opus sprint)
+
+## `daddu $s0,$a2; sb $a2,0($a0)` (the parameter stored from its argument register after its saved copy), mine `sb $s0`: a `u32` local copy of the `s32` parameter
+Sign: CLASS reorder+register, 1 word. An `s32` local, a `u32` parameter, a `(u8)` cast on the store and an inline setter all
+keep `sb $s0`.
+Fix: `u32 n = count; table->count = count;`, then `n` for the size and the element count of the array new.
+To try several variants in one file, select one with `#if V == N` and pass `-- -O3 -DV=N`: with several functions in the
+file, `try_match.py` seemed to compare the first one whatever name it was given.
+Example: src/SLES_539.74/func_00375C10.c
+Solved: func_00375C10 (4th form, 2026-12-26, Opus sprint)
