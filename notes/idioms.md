@@ -2089,3 +2089,10 @@ Fix: `size = 0; if (0 <= last) { size = end << 11; } return size + table->base;`
 `return (0 <= last ? end << 11 : 0) + table->base;`. It fixes both the plain `bnez` and the `addu` operand order.
 Example: src/SLES_539.74/func_002573C0.c
 Solved: func_002573C0 (3rd try, 2026-12-27, Opus sprint)
+
+## `mtc1 $zero,$f1; c.eq.s $f0,$f1; bc1f <cold>; nop` twice, the body cold with `b <back>`, mine `c.eq.s $f1,$f0; bc1tl` with the body inline: floats tested bare, `if (x || y)`
+Sign: CLASS structural, score 13, same size; the zero is the second operand of `c.eq.s`. `x != 0.0f || y != 0.0f`,
+`0.0f != x || ...` and `!(x == 0.0f && y == 0.0f)` all give the same wrong code.
+Fix: drop the comparison with zero: `if (x || y) { G = 60; }`.
+Example: src/SLES_539.74/func_00263C40.c
+Solved: func_00263C40 (4th try, 2026-12-27, Opus sprint)
