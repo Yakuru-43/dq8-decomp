@@ -2190,3 +2190,10 @@ Sign: CLASS structural, score 15, in `g(f(x))` where `f` returns `s16` and `g` i
 Fix: declare `extern void g(s16);`: no widening at the call. A constant argument (`g(-1)`) compiles the same.
 Example: src/SHOP/func_004698D0.c
 Solved: SHOP func_004698D0 (2nd try, 2026-12-27, Opus sprint)
+
+## `beq id,A; beq id,B; nop; b <epi>; ld $ra`, then the body ending `b <back>` to that `b`, mine (a `switch`) falls into `ld $ra`: `if (id == A || id == B)` with an early return inside
+Sign: CLASS structural, 4 B short, score 8, `void` function. It looks like a two-case `switch`, but every `switch` form (`break` or
+`return`, `default` first or last, inline helper) loses the back-branch; `if (id != A && id != B) { return; }` gives `beq; bne`.
+Fix: `if (id == A || id == B) { if (count < 2) { return; } f(...); task->frame = 0; }`, nothing after it.
+Example: src/BATTLE/func_0046EE50.c
+Solved: func_0046EE50 (12th form tried, 2026-12-27, Opus sprint)
