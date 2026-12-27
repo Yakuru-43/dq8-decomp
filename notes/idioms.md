@@ -2184,3 +2184,9 @@ Sign: CLASS reorder+register, score 7, same size, in a loop over a heap array he
 Fix: `Effect *effect = G; effect += i;`: the base and the element share one local, so the base is loaded into its register.
 Example: src/BATTLE/func_00467500.c
 Solved: BATTLE func_00467500 (2nd form, 2026-12-27, Opus sprint)
+
+## `jal g; daddu $a0,$v0,$zero` passing one call's `s16` result to the next, mine `dsll32/dsra32 $a0,$v0,16` (4 B long): the second callee takes an `s16`
+Sign: CLASS structural, score 15, in `g(f(x))` where `f` returns `s16` and `g` is declared with an `s32` parameter.
+Fix: declare `extern void g(s16);`: no widening at the call. A constant argument (`g(-1)`) compiles the same.
+Example: src/SHOP/func_004698D0.c
+Solved: SHOP func_004698D0 (2nd try, 2026-12-27, Opus sprint)
