@@ -2082,3 +2082,10 @@ Fix: write the select the other way round, `return p == 0 ? 0 : count;`. If the 
 also swapped, use a `while` with `i++; entry++;` in the asm's order instead of a `for`.
 Example: src/SLES_539.74/func_00253110.c
 Solved: func_00253110 (3rd try, 2026-12-27, Opus sprint)
+
+## `slt $at,x,$zero; bnez $at,+2; daddu $v1,$zero,$zero; sll $v1,...` then `addu $v0,$v1,$v0`, mine `bnel $at` and `addu $v0,$v0,$v1`: a zeroed local overwritten under the `if`
+Sign: CLASS structural, score 2, same size; a `cond ? expr : 0` added to a loaded field in the same expression.
+Fix: `size = 0; if (0 <= last) { size = end << 11; } return size + table->base;` instead of
+`return (0 <= last ? end << 11 : 0) + table->base;`. It fixes both the plain `bnez` and the `addu` operand order.
+Example: src/SLES_539.74/func_002573C0.c
+Solved: func_002573C0 (3rd try, 2026-12-27, Opus sprint)
