@@ -2171,3 +2171,10 @@ count local all keep the `blezl`. CW still emits `bgtz`/`blez` for `>= 1`, only 
 Fix: `if ((f(0) >= 1 || f(1) >= 1) && g() < 99999999) { a(); } else { b(); }`.
 Example: src/SHOP/func_00460D80.c
 Solved: SHOP func_00460D80 (about 18 forms, 2026-12-27, Opus sprint)
+
+## Call result guard `beql $v0,$zero,<epi>; daddu $v0,$zero,$zero` (no `sltu`) before a body with its own `if`, mine `beqz; nop` or `bnez $v0,+3; nop; b <epi>`: a `switch` on the raw result
+Sign: CLASS structural, 8 to 16 B long. A pointer result gives `beqz` (early return, positive test, and an if/else into one
+local), a `u32` result with an early return gives `bnez` + stub. Same family as the `sltu` entry (func_00340A90), but in C.
+Fix: type the result `u32` and write `switch (f(...)) { case 0: return 0; default: ...; return pos; }`.
+Example: src/MENU/func_00465610.c
+Solved: MENU func_00465610 (5th form, 2026-12-27, Opus sprint)
