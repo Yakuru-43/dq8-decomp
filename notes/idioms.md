@@ -2050,3 +2050,27 @@ Sign: CLASS structural, only the first arm's `b` and its delay slot differ. With
 Fix: `extern char *G;`, `if (G == NULL) { return; }`, callees taking a `char *`; the if/else stays plain.
 Example: src/SLES_539.74/func_00227E10.c
 Solved: func_00227E10 (7th form, 2026-12-27, Opus sprint)
+
+## `addiu $v0,$sp,A; addiu $v1,$sp,B; lbu $v0,0($v0); ..; sb $v0,0($v1); lb $t1,B($sp)`: a 1-byte tag struct with an array member, copied in an inline helper
+Sign: string splice wrapper (`jal func_00107100`) that copies an uninitialised stack byte through two addresses, and
+loads its two homed iterator arguments last one first (`lw $t0,0x14($sp); lw $a3,0x10($sp)`).
+Fix (.cpp): `struct IterTag { char kind[1]; };` (an empty struct or an `s8` member copies without the addresses), an inline
+`Splice(.., char *first, char *last, const IterTag &tag) { IterTag copy = tag; f(.., copy); }`, and the iterators as
+`struct CharIter { char *p; char *Base() const { return p; } }` passed as `first.Base(), last.Base()`. The getters and
+the helper are both needed for the load order: either one alone leaves the two `lw` swapped (score 2).
+Example: src/SLES_539.74/func_00238D80.cpp
+Solved: func_00238D80 (1st session, 2026-12-27, Opus sprint)
+
+## `addiu $a2,$a0,1` first, `addu $a2,$a2,$a1; sb $zero,0($a2)`, mine `addu $a2,$a1,$a0; sb $zero,1($a2)`: advance a pointer local
+Sign: CLASS structural, 4 B short, a store in an array embedded in the struct. `s->text[len]`, a `text` local indexed by
+`len`, and an inline helper or getter all fold the member offset into the store.
+Fix: `end = small->text; len = ...; end += len; *end = 0;`.
+Example: src/SLES_539.74/func_00238F70.cpp
+Solved: func_00238F70 (1st session, 2026-12-27, Opus sprint)
+
+## Handle argument homed below a local buffer (`sw $a1,0x4C($sp)`, buffer at 0x50), mine above it (`sw $a1,0x7C($sp)`, buffer at 0x40): the parameter is the union itself
+Sign: CLASS reorder+register, score 5, only stack offsets differ, with the `u32 raw` + `EntryId id; id.raw = raw;` form.
+Swapping the declarations of `id` and the buffer changes nothing.
+Fix: take `EntryId id` by value as the parameter and pass it on, no local.
+Example: src/SLES_539.74/func_002373A0.c
+Solved: func_002373A0 (1st session, 2026-12-27, Opus sprint)
