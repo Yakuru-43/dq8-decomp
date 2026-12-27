@@ -2117,3 +2117,23 @@ Sign: register-only, 3 words: `lw $a1,0x10($s0); beqz $a1; lw $a0,0($a1)`, and `
 Fix: give the virtual method the parameter and pass the holder itself, `item->handler->unk14(item)`.
 Example: src/SLES_539.74/func_00282E60.cpp
 Solved: func_00282E60 (5th try, 2026-12-27, Opus sprint)
+
+## Range check at the tail, `bltzl k,<epi>; v0 = 0; slti $at,k,N; bnez $at,+3; nop; b <epi>; v0 = 0; jal`, mine `bltz`/`beqz` to one shared `v0 = 0`: positive lower bound, early return on the upper
+Sign: CLASS structural, same size, score 8 with `if (k >= A && k < B)`; two early returns give `bgezl +3` for the first test.
+Fix: `if (k >= 0) { if (k > 1) { return 0; } return f(p) > 0; } return 0;`. Spell the bound `k > 1`, not `k >= 2`: that one
+puts the `slti` in `$v0` instead of `$at` (score 2). With a lower bound of 2 the first test is `slti $v0,k,2; bnel $v0,$zero`.
+Example: src/SLES_539.74/func_0029CCC0.c
+Solved: func_0029CCC0 func_0029CD30 (2026-12-27, Opus sprint)
+
+## Search loop back edge `bnel $v1,$zero,<body+1>; lw $v1,0($v0)`, mine `bnez; nop` with the `lw` at the top of the body: early return on the null pointer
+Sign: CLASS structural, 4 B long, score 24; the null arm (a debug print, then `return NULL`) sits after the loop in the original.
+`if (p != NULL) { loop; return NULL; } print();` puts the blocks in the right order but leaves the slot empty, whatever the loop body.
+Fix: `if (p == NULL) { print(); return NULL; }` first, then the loop; the block still ends up after it.
+Example: src/SLES_539.74/func_002AFB50.c
+Solved: func_002AFB50 (2026-12-27, Opus sprint)
+
+## `void` function, `bnel $v0,$zero,+3; lw; b <epi>; ld $ra`, then the calls, then `b <back to that b>; nop`, mine `beqz <epi>; nop` (8 B short): the whole body in an inline `void` helper
+Sign: CLASS structural, score 16, with an early `return;`, a positive `if`, or a `return;` at its end; a `switch` is too long.
+Fix: `static inline void Load(dst, src) { if (f(...) == 0) { return; } g(); h(); }`, and the function only calls it.
+Example: src/SLES_539.74/func_002B0360.c
+Solved: func_002B0360 (2026-12-27, Opus sprint)
