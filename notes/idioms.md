@@ -2156,3 +2156,11 @@ Sign: CLASS structural, score 12. With the body nested in `if (guard) { ... retu
 Fix: `if (guard == false) { return; } ...; switch (x) { case K: f(); break; }`, nothing after the switch.
 Example: src/SLES_539.74/func_00340770.cpp
 Solved: func_00340770 (11th form, 2026-12-27, Opus sprint)
+
+## Store through a reloaded pointer, `lw $a0,0x34($a0); lw $v1,0($a2); sw $v1,0($a0)`, mine has `$v1`/`$a0` swapped: an inline member returning the field's address, into a local
+Sign: CLASS reorder+register, score 3, same size, once the reload itself is right (inline getters on the owner, see "Field load CSE'd").
+A setter member, a reference-returning member, a direct `owner->pool->free = *link` and a local for the value all leave it swapped;
+an `owner->pool` pointer local loses the reload.
+Fix: `Block **freeSlot() { return &pool->free; }`, then `Block **slot = owner->freeSlot(); *slot = *link;`.
+Example: src/SLES_539.74/func_003757E0.cpp
+Solved: func_003757E0 (13th form, 2026-12-27, Opus sprint)
