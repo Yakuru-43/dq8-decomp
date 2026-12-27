@@ -2074,3 +2074,11 @@ Swapping the declarations of `id` and the buffer changes nothing.
 Fix: take `EntryId id` by value as the parameter and pass it on, no local.
 Example: src/SLES_539.74/func_002373A0.c
 Solved: func_002373A0 (1st session, 2026-12-27, Opus sprint)
+
+## Inline count in a loop test, `beqz p,+3; nop; b +2; daddu $v1,$a2,$zero; daddu $v1,$zero,$zero` (count arm first), mine `bnez p` with the zero arm first: `p == 0 ? 0 : count`
+Sign: CLASS structural, score 3, same size; the select of an inlined `GetEntryCount()` has its two arms swapped.
+`p != 0 ? count : 0` and `if (p != 0) { return count; } return 0;` both give the zero arm first.
+Fix: write the select the other way round, `return p == 0 ? 0 : count;`. If the two increments at the loop end are
+also swapped, use a `while` with `i++; entry++;` in the asm's order instead of a `for`.
+Example: src/SLES_539.74/func_00253110.c
+Solved: func_00253110 (3rd try, 2026-12-27, Opus sprint)
