@@ -2137,3 +2137,15 @@ Sign: CLASS structural, score 16, with an early `return;`, a positive `if`, or a
 Fix: `static inline void Load(dst, src) { if (f(...) == 0) { return; } g(); h(); }`, and the function only calls it.
 Example: src/SLES_539.74/func_002B0360.c
 Solved: func_002B0360 (2026-12-27, Opus sprint)
+
+## String loop reads the same char twice, `lb $v0,0($a1)` for the test then `lbu $a0,0($a1)` in the body, mine one `lb` and `andi 0xFF`: read it through a `u8 *` cast
+Sign: CLASS structural, same size, score 16; the body has `(u8)*name++` on a `char *`.
+Fix: cast the pointer, not the value: `hash += *(u8 *)name << n; name++;`.
+Example: src/SLES_539.74/func_003214B0.c
+Solved: func_003214B0 (2026-12-27, Opus sprint)
+
+## `try_match.py` says MATCH, `verify.py` says MISMATCH: two globals swapped
+Sign: a loop clears two parallel global arrays; try_match masks the relocated addresses, so it can't see which array is which.
+Fix: swap the two stores. `D_a[i] = D_b[i] = 0;` had them the wrong way round, `D_a[i] = 0; D_b[i] = 0;` matched.
+Example: src/SLES_539.74/func_00313430.c
+Solved: func_00313430 (2026-12-27, Opus sprint)
