@@ -2178,3 +2178,9 @@ local), a `u32` result with an early return gives `bnez` + stub. Same family as 
 Fix: type the result `u32` and write `switch (f(...)) { case 0: return 0; default: ...; return pos; }`.
 Example: src/MENU/func_00465610.c
 Solved: MENU func_00465610 (5th form, 2026-12-27, Opus sprint)
+
+## Global array pointer loaded into `$v1` and the scaled index in `$a0`, the original has them swapped (`lw $a0,%gp_rel(G); sll $v1,..; addu $a0,$a0,$v1`): copy the global to a local, then `+= i`
+Sign: CLASS reorder+register, score 7, same size, in a loop over a heap array held in a global pointer; `&G[i]` in the initializer.
+Fix: `Effect *effect = G; effect += i;`: the base and the element share one local, so the base is loaded into its register.
+Example: src/BATTLE/func_00467500.c
+Solved: BATTLE func_00467500 (2nd form, 2026-12-27, Opus sprint)
