@@ -541,7 +541,7 @@ def with_jump_tables(binary, asm):
     return "\n".join(out) + "\n"
 
 
-ADDR_SYM = re.compile(r"\b((?:func|jtbl|D)_[0-9A-F]{8})\b")
+ADDR_SYM = re.compile(r"\b((?:func|jtbl|D)_[0-9A-F]{1,8})\b")  # unpadded too: an overlay names main-EXE symbols func_133F78
 
 
 @lru_cache(maxsize=8)

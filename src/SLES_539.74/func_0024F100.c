@@ -1,0 +1,43 @@
+// range: 0x24F100 0x24F160
+#include "common.h"
+
+typedef union {
+    u32 raw;
+    struct {
+        u16 index;
+        u16 serial;
+    } part;
+} Handle;
+
+typedef struct {
+    /* 0x00 */ u8 unk00[0x82];
+    /* 0x82 */ u16 serial;
+} Slot; /* size 0x84 */
+
+typedef struct {
+    /* 0x00 */ u32 count;
+    /* 0x04 */ Slot slots[8];
+    /* 0x424 */ u16 next_serial;
+} SlotPool;
+
+static inline Slot *GetSlot(SlotPool *pool, u32 raw) {
+    Handle handle;
+    u32 index;
+    u32 serial;
+
+    handle.raw = raw;
+    index = handle.part.index;
+    serial = handle.part.serial;
+    if (serial == 0 || index >= pool->count) {
+        return 0;
+    }
+    if (pool->slots[index].serial != serial) {
+        return 0;
+    }
+    return &pool->slots[index];
+}
+
+/* *out = the slot the handle names, or NULL when it is stale */
+void func_0024F100(Slot **out, SlotPool *pool, u32 *handle) {
+    *out = GetSlot(pool, *handle);
+}
