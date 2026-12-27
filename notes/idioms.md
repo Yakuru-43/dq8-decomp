@@ -2111,3 +2111,9 @@ Fix: `ScriptArg *arg = args;` and `arg++` at each read; `args++` on the paramete
 the twin func_00280340 has. Try both spellings.
 Example: src/SLES_539.74/func_002802D0.c (local), src/SLES_539.74/func_00280340.c (parameter)
 Solved: func_002802D0 (2nd try, 2026-12-27, Opus sprint)
+
+## Pointer loaded into `$a1` before a virtual call `lw $t9,N($t9); jalr $t9; nop` with only `$a0` set, mine loads it into `$v0`: the method takes it as an argument
+Sign: register-only, 3 words: `lw $a1,0x10($s0); beqz $a1; lw $a0,0($a1)`, and `$a1` is not written again before the `jalr`.
+Fix: give the virtual method the parameter and pass the holder itself, `item->handler->unk14(item)`.
+Example: src/SLES_539.74/func_00282E60.cpp
+Solved: func_00282E60 (5th try, 2026-12-27, Opus sprint)
