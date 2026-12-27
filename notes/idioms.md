@@ -2096,3 +2096,11 @@ Sign: CLASS structural, score 13, same size; the zero is the second operand of `
 Fix: drop the comparison with zero: `if (x || y) { G = 60; }`.
 Example: src/SLES_539.74/func_00263C40.c
 Solved: func_00263C40 (4th try, 2026-12-27, Opus sprint)
+
+## `void` leaf, first arm ends `sw; b <ret>; nop` and the second arm's loop exits with `b <back to that b>; sw`, mine `b <ret>; sw` and falls into `jr $ra`: test the null case first
+Sign: CLASS structural, 8 B short. A tree iterator step (leftmost of `right`, or climb the parents). The asm shows
+`beqz right,<loop>` with the `right != NULL` arm inline, but writing the arms in that order loses the back branch.
+Fix: `if (right == NULL) { while (1) { ...; if (node == parent->left) { it->node = parent; break; } it->node = parent; } }
+else { it->node = Leftmost(right); }`. The store written on both sides of the test gives the `bnel` with `sw` in its slot.
+Example: src/SLES_539.74/func_00271F50.c (inlined in func_002738F0.c)
+Solved: func_00271F50 (5th try, 2026-12-27, Opus sprint)
