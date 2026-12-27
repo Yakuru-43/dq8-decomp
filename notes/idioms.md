@@ -2104,3 +2104,10 @@ Fix: `if (right == NULL) { while (1) { ...; if (node == parent->left) { it->node
 else { it->node = Leftmost(right); }`. The store written on both sides of the test gives the `bnel` with `sw` in its slot.
 Example: src/SLES_539.74/func_00271F50.c (inlined in func_002738F0.c)
 Solved: func_00271F50 (5th try, 2026-12-27, Opus sprint)
+
+## Two saved parameters in each other's register (`daddu $s1,$a1; daddu $s0,$a0`, mine `$s1,$a0; $s0,$a1`) in a script command: walk the arguments with a local cursor
+Sign: register-only, `$s0`/`$s1` swapped all through, in `s32 f(ScriptArg *args, s32 count)` that steps `args` by 8.
+Fix: `ScriptArg *arg = args;` and `arg++` at each read; `args++` on the parameter itself gives the other order, which
+the twin func_00280340 has. Try both spellings.
+Example: src/SLES_539.74/func_002802D0.c (local), src/SLES_539.74/func_00280340.c (parameter)
+Solved: func_002802D0 (2nd try, 2026-12-27, Opus sprint)
