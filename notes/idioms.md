@@ -2043,3 +2043,10 @@ A leading `c.le.s b,a; bc1t` is `if (b > a)`; `if (a < b)` gives `c.lt.s; bc1f`.
 Fix: `s32 r; if (..) { if (..) { r = (u8)(x < b); } else { r = 1; } } else { r = 1; } return r;`, `s32` return type.
 Example: src/SLES_539.74/func_001F4980.c
 Solved: func_001F4980 (8th form, 2026-12-26, Opus sprint)
+
+## `void` null guard then two-call if/else, first arm ends `b <epi>; nop`, mine `b <epi+1>; ld $ra` (score 2): the guarded global is a pointer
+Sign: CLASS structural, only the first arm's `b` and its delay slot differ. With `extern s32 G`, if/else, early
+`return`s and inline helpers (void or returning the call) all give the same 2 words; a `switch` or a nested `if` is worse.
+Fix: `extern char *G;`, `if (G == NULL) { return; }`, callees taking a `char *`; the if/else stays plain.
+Example: src/SLES_539.74/func_00227E10.c
+Solved: func_00227E10 (7th form, 2026-12-27, Opus sprint)
