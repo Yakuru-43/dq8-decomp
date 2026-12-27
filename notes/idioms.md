@@ -2149,3 +2149,10 @@ Sign: a loop clears two parallel global arrays; try_match masks the relocated ad
 Fix: swap the two stores. `D_a[i] = D_b[i] = 0;` had them the wrong way round, `D_a[i] = 0; D_b[i] = 0;` matched.
 Example: src/SLES_539.74/func_00313430.c
 Solved: func_00313430 (2026-12-27, Opus sprint)
+
+## `void` guard then one compare: `beq x,K,<call>; nop; b <epi>; ld $ra`, the call block last with `b <back to that b>; nop`, mine `beql x,K; daddu $a0` (4 B short): early return, then a one-case `switch`
+Sign: CLASS structural, score 12. With the body nested in `if (guard) { ... return; }` the blocks are right but the compare is a
+`beql`; without that `return;` the call also falls into the epilogue (12 B short); `if (x != K) return;` gives `bne` and the call inline.
+Fix: `if (guard == false) { return; } ...; switch (x) { case K: f(); break; }`, nothing after the switch.
+Example: src/SLES_539.74/func_00340770.cpp
+Solved: func_00340770 (11th form, 2026-12-27, Opus sprint)
