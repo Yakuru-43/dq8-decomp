@@ -2164,3 +2164,10 @@ an `owner->pool` pointer local loses the reload.
 Fix: `Block **freeSlot() { return &pool->free; }`, then `Block **slot = owner->freeSlot(); *slot = *link;`.
 Example: src/SLES_539.74/func_003757E0.cpp
 Solved: func_003757E0 (13th form, 2026-12-27, Opus sprint)
+
+## `(f(0) > 0 || f(1) > 0) && ...`: `bgtz $v0,<body>; nop` with the second call inline and `blez $v0,<else>; nop`, mine `blezl $v0,<cold>; addiu $a0,$zero,1` with the second call at the end: write `>= 1`
+Sign: CLASS structural, 12 B long, score 21. With `> 0`, early returns, nested `if`s, `goto`, a `switch`, inline helpers and a
+count local all keep the `blezl`. CW still emits `bgtz`/`blez` for `>= 1`, only the block layout changes.
+Fix: `if ((f(0) >= 1 || f(1) >= 1) && g() < 99999999) { a(); } else { b(); }`.
+Example: src/SHOP/func_00460D80.c
+Solved: SHOP func_00460D80 (about 18 forms, 2026-12-27, Opus sprint)
