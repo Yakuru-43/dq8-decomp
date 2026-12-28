@@ -93,10 +93,13 @@ def comma_exprs(code):
 
 
 PADDED = re.compile(r"\b(func|D)_00([0-9A-F]{6})\b")
+ADDR_NAME = re.compile(r"\b(func|D)_([0-9A-F]{1,8})\b")
 
 
 def padded_xrefs(path, code):
-    """(offset, message) for main-executable names an overlay must spell unpadded."""
+    """(offset, message) for main-executable names an overlay spells differently from the
+    name it already has for that address (padded `D_00421A0C` vs splat's `D_421A0C`):
+    a second name for one address breaks the link or, through keep_funcs, splat itself."""
     try:
         parts = Path(path).resolve().relative_to(ROOT).parts
     except ValueError:
@@ -110,22 +113,24 @@ def padded_xrefs(path, code):
     data = head.read_bytes()
     _, _, vram, text, _, _ = struct.unpack_from("<4sIIIII", data)
     start, end = vram + len(data), vram + len(data) + text   # as keep_funcs.text_ranges
-    auto = "".join((ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt").read_text()
-                   for k in ("funcs", "syms")
-                   if (ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt").exists())
-    labels = ROOT / "config" / f"symbol_addrs_{binary}.txt"
-    labels = labels.read_text() if labels.exists() else ""
+    known = {}   # address -> names the overlay already gives it (labels, then splat's)
+    for f in [ROOT / "config" / f"symbol_addrs_{binary}.txt"] + \
+             [ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt" for k in ("funcs", "syms")]:
+        if f.exists():
+            for n, a in re.findall(r"^(\w+) = (0x[0-9A-Fa-f]+);", f.read_text(), re.M):
+                known.setdefault(int(a, 16), []).append(n)
     out = []
-    for m in PADDED.finditer(code):
+    for m in ADDR_NAME.finditer(code):
         pre, digits = m.groups()
-        addr, short = int(digits, 16), f"{pre}_{digits.lstrip('0') or '0'}"
-        if start <= addr < end:
-            continue                       # the overlay's own code: padded is right
-        if re.search(rf"^{m.group(0)} = ", labels, re.M):
-            continue                       # already defined by a label: consistent, links
-        if pre == "D" and not re.search(rf"^{short} = ", auto, re.M):
-            continue                       # gp-relative data has no splat name: keep_funcs path
-        out.append((m.start(), f"padded-xref: use {short}, the overlay's name for 0x{addr:X}"))
+        addr, name = int(digits, 16), m.group(0)
+        if start <= addr < end or addr < 0x100000:
+            continue                       # the overlay's own code, or not a main-EXE address
+        names = [n for n in known.get(addr, []) if n.startswith(pre + "_")]
+        if names and name not in names:
+            out.append((m.start(), f"padded-xref: use {names[0]}, the name {binary} already has for 0x{addr:X}"))
+        elif not names and pre == "func" and len(digits) == 8:
+            # no name yet: keep_funcs defines it, but only under splat's unpadded spelling
+            out.append((m.start(), f"padded-xref: use func_{addr:X}, the overlay's name for 0x{addr:X}"))
     return out
 
 
