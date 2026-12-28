@@ -2197,3 +2197,10 @@ Sign: CLASS structural, 4 B short, score 8, `void` function. It looks like a two
 Fix: `if (id == A || id == B) { if (count < 2) { return; } f(...); task->frame = 0; }`, nothing after it.
 Example: src/BATTLE/func_0046EE50.c
 Solved: func_0046EE50 (12th form tried, 2026-12-27, Opus sprint)
+
+## 4x4 matrix copied by four straight `lq; sq` pairs, mine a countdown loop (`addiu $v1,$zero,4; lq; addiu -1; sq; bgtz`): assign the four rows one by one
+Sign: CLASS structural, 8 B long, everything before the copy right. A struct assignment (`packet->mtx = mtx;`) gives the loop
+both for a `u128 row[4]` member and for four separate `u128` members.
+Fix: `packet->mtx.x = mtx.x; packet->mtx.y = mtx.y; packet->mtx.z = mtx.z; packet->mtx.w = mtx.w;` with `u128` members.
+Example: src/SLES_539.74/func_001484B0.c
+Solved: func_001484B0 (3rd try, 2026-12-28, Opus sprint)
