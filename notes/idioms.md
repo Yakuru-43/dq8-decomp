@@ -2308,3 +2308,10 @@ if/else, nested `if`s, a result local and inline helpers all put the `k > 0` loo
 Fix: `if (k < 1) { loop; return NULL; } loop; return NULL;`. CW still emits `bgtz`; only the layout changes (as with `>= 1`, func_00460D80).
 Example: src/SLES_539.74/func_00256B50.c
 Solved: func_00256B50 (about 12th form, 2026-12-28, Opus sprint)
+
+## A local and a call result saved for the next call have `$s0`/`$s1` swapped (`daddu $s0,$v0` in the second `jal`'s slot, then `daddu $a1,$s0; daddu $a2,$v0`): nest both calls in the argument list
+Sign: CLASS reorder+register, score 7, same size, in `format = f(K); print(buf, format, g());`. Swapping the declarations of the
+two locals, or assigning after declaring, changes nothing.
+Fix: no local for the first result: `print(buf, f(K), g());`. The unnamed result then takes `$s0` and the named local `$s1`.
+Example: src/SLES_539.74/func_00263ED0.c
+Solved: func_00263ED0 (4th form, 2026-12-28, Opus sprint)
