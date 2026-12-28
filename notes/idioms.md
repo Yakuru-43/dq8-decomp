@@ -2323,3 +2323,10 @@ Fix: declare the halves `u32 index : 16; u32 key : 16;`. The copy goes through t
 through a member getter into a local: `u32 key = pool->GetKey(index); if (key == id.part.key)` (the getter without the local swaps the `bne`).
 Example: src/SLES_539.74/func_00270F80.cpp
 Solved: func_00270F80 (about 12th form, 2026-12-28, Opus sprint). Not tried: func_00271000, the same lookup inlined.
+
+## Random unit float `lui $v0,0x3000; mtc1; mul.s $f2,$f0,$f1` after `func_00132D38`, mine `lui 0x4F00; div.s`: multiply by the reciprocal
+Sign: CLASS structural, score 2, same size: only the constant and the `mul.s`/`div.s` differ. 0x30000000 is 2^-31.
+Fix: `(1.0f / 2147483648.0f) * (f32)func_00132D38()`, the constant first (it is the first `mul.s` operand). CW folds the constant
+divide, but does not turn `x / 2147483648.0f` into a multiply (func_0013BC60 is the divide form).
+Example: src/SLES_539.74/func_00297170.c
+Solved: func_00297170 (2nd form, 2026-12-28, Opus sprint)
