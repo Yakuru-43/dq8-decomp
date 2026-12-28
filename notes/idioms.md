@@ -2262,3 +2262,11 @@ with a `break`, `switch` and a trailing `return;` don't move it.
 Fix: `if (unit->motion) { ...; if (motion->unk28) { motion->unk4 = 0; } }`, nested, no `!= NULL` / `!= 0`, nothing after it.
 Example: src/SLES_539.74/func_001FB4F0.c
 Solved: func_001FB4F0 (about 20 forms, 2026-12-28, Opus sprint)
+
+## `void` `switch`, the no-case exit is `b <epi>; nop`, mine `b <epi+1>; ld $ra`: early `return;` on the null pointer in the last case
+Sign: CLASS structural, score 2, same size, only that `b` and its delay slot differ; the last case is `if (p != NULL) { f(p); } break;`.
+A `default: break;` (first or last), `return;` in the first case, a bare `if (p)` and an inline helper change nothing; a
+`return;` at the end of the last case is worse (score 3).
+Fix: `case 1: case 2: if (p == NULL) { return; } f(p, ...); break;`.
+Example: src/SLES_539.74/func_001FF3F0.c
+Solved: func_001FF3F0 (6th form, 2026-12-28, Opus sprint)
