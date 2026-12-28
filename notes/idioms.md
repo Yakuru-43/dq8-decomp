@@ -2204,3 +2204,11 @@ both for a `u128 row[4]` member and for four separate `u128` members.
 Fix: `packet->mtx.x = mtx.x; packet->mtx.y = mtx.y; packet->mtx.z = mtx.z; packet->mtx.w = mtx.w;` with `u128` members.
 Example: src/SLES_539.74/func_001484B0.c
 Solved: func_001484B0 (3rd try, 2026-12-28, Opus sprint)
+
+## Two parallel float expressions, `mtc1 $v1,$f3; nop` before the second `sub.s` and both `lwc1` first, mine 4 B short with no `nop` and other registers: initialise the second one first
+Sign: CLASS structural on a float leaf, same operations; `near = 255.0f * (1.0f - a); far = 255.0f * (1.0f - b);` where the asm
+computes `near` first. The declaration order moves the schedule and the `nop` too, not only the registers.
+Fix: declare the plain field loads first, then the two expressions in the reverse of the asm order (`far`, then `near`), each
+in its initializer; the stores stay in the asm order.
+Example: src/SLES_539.74/func_00157690.c
+Solved: func_00157690 (10th form tried, 2026-12-28, Opus sprint)
