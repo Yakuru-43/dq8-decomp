@@ -2220,3 +2220,13 @@ Fix: `u32 out = table[pos++]; dst[out] = src[in++];`: the increment pins the tab
 counters were then right with the locals declared in the reverse of the asm's `$t` order (`word $t4`, `byte $t3`, ..., `in $t0`).
 Example: src/SLES_539.74/func_00158600.c
 Solved: func_00158600 (4th try, 2026-12-28, Opus sprint)
+
+## Free-slot list append, `beql $v1,$zero,<found>; sw $zero,next` and `beql head,$zero,+1; sw n,head`, mine `beqz <cold>; nop` with the stores after the body and `b` back: `if (n == NULL) return;` in the caller
+Sign: CLASS structural, score 24, 156 vs 124 B, with `node_add` from "Free-slot search + head/tail list append" and the caller
+written `if (n != NULL) { ... }`. Every one-instruction `if` of the inline is a likely branch in the original, a cold block in mine.
+Fix: change only the caller: `Node *n = node_add(pool); if (n == NULL) { return; } n->state = K; n->value = value;`.
+`if (p)` / `if (!p)` spellings and nesting the append under `if (n)` inside the inline change nothing.
+Not tested on the open siblings with the same three `beql`s: func_001A2990 func_001A2AA0 func_001A2B30 func_001A2BE0
+func_001A2D10, and func_001A6710's 0x60-slot family (their notes blame the compiler build; try this first).
+Example: src/SLES_539.74/func_001A2A20.c
+Solved: func_001A2A20 (3rd try) func_001A2C90 (2nd try) (2026-12-28, Opus sprint)
