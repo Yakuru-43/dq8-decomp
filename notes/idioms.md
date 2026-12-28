@@ -2212,3 +2212,11 @@ Fix: declare the plain field loads first, then the two expressions in the revers
 in its initializer; the stores stay in the asm order.
 Example: src/SLES_539.74/func_00157690.c
 Solved: func_00157690 (10th form tried, 2026-12-28, Opus sprint)
+
+## `dst[table[pos]] = src[in]` in a loop: the original loads the table byte first, mine loads `src[in]` first with `$a2`/`$a3` swapped: post-increment inside the subscripts
+Sign: CLASS reorder+register, score 9, same size, table permutation loop. With `pos++; in++;` as separate statements a local
+for the table byte (or for both bytes) changes nothing: CW still evaluates the right-hand side first.
+Fix: `u32 out = table[pos++]; dst[out] = src[in++];`: the increment pins the table load before the store statement. The
+counters were then right with the locals declared in the reverse of the asm's `$t` order (`word $t4`, `byte $t3`, ..., `in $t0`).
+Example: src/SLES_539.74/func_00158600.c
+Solved: func_00158600 (4th try, 2026-12-28, Opus sprint)
