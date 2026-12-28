@@ -2254,3 +2254,11 @@ Fix (.cpp): `Item *GetItem() { Item *result = &item; return result; }` in the no
 `NodeItem(Node *node) { if (node != NULL) { return node->GetItem(); } return NULL; }`; the search is its own inline `FindNode`.
 Example: src/SLES_539.74/func_001E7360.cpp
 Solved: func_001E7360 (about 50 forms), func_001E77F0 (1st try with it) (2026-12-28, Opus sprint)
+
+## `void` guard `bnez p,+3; nop; b <epi>; ld $ra`, then the body, whose last test is `beqz v,<epi>; nop; b <back to that b>; sw`, mine `beqz p,<epi>` (12 B short) or the stub on the second test: both tests bare
+Sign: CLASS structural, score 18, 104 B for 116, with `if (p != NULL) { ...; if (v != 0) { store; } }`. An early `return;` on the null
+pointer gives the right size but puts the `b <epi>` stub on the second test (reorder+register, score 13). Inline helpers, `while`
+with a `break`, `switch` and a trailing `return;` don't move it.
+Fix: `if (unit->motion) { ...; if (motion->unk28) { motion->unk4 = 0; } }`, nested, no `!= NULL` / `!= 0`, nothing after it.
+Example: src/SLES_539.74/func_001FB4F0.c
+Solved: func_001FB4F0 (about 20 forms, 2026-12-28, Opus sprint)
