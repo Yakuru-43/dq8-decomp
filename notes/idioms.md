@@ -2330,3 +2330,11 @@ Fix: `(1.0f / 2147483648.0f) * (f32)func_00132D38()`, the constant first (it is 
 divide, but does not turn `x / 2147483648.0f` into a multiply (func_0013BC60 is the divide form).
 Example: src/SLES_539.74/func_00297170.c
 Solved: func_00297170 (2nd form, 2026-12-28, Opus sprint)
+
+## Endless table scan `lh $v0; bltzl $v0,<epi>; daddu $v0,$zero,$zero; beq $v0,$a0,<call>`, mine `bgez +3; nop; b <epi>; v0 = 0`: positive test, `return 0;` in the `else`
+Sign: CLASS structural, score 23, 8 B long. The end-of-table test on the loaded integer is an early `if (e < 0) { return 0; }`;
+`e >= 0` as the loop condition rotates the loop instead (score 26).
+Fix: `for (i = 0;; i++) { e = table[i].id; if (e >= 0) { if (e == id) { return f(id); } } else { return 0; } }`. The `s32` local `e`
+also puts the loaded value first in the `beq` (without it: `beq $a0,$v0`).
+Example: src/SLES_539.74/func_002AEB40.c
+Solved: func_002AEB40 (4th form, 2026-12-28, Opus sprint)
