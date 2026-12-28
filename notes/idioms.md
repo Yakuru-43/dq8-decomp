@@ -2238,3 +2238,10 @@ Fix: `switch (slot->state) { case 0: if (slot->object != NULL) { return f(slot->
 inside the range check, then the last `return D;` after it.
 Example: src/SLES_539.74/func_001ABE10.c
 Solved: func_001ABE10 (14th try, 2026-12-28, Opus sprint)
+
+## Range check setting 1/0, then `b <epi>; slt $v0,$zero,$v1`, with the 0 arm after it branching *back* (`b <slt>; daddu $v1,$zero,$zero`): `return Set(i, v) > 0;` with an inline setter
+Sign: `li $v1,1; sw` falls into the `slt`; both range tests (`bltz`, `slti $at; beqz $at`) go to the cold 0 arm below it.
+Fix: `static inline s32 Set(s32 i, s32 v) { if (i >= 0 && i < N) { D[i] = v; return 1; } return 0; }` and
+`return Set(i, v) > 0;` in the caller. Other spellings were not tried.
+Example: src/SLES_539.74/func_001CD3F0.c
+Solved: func_001CD3F0 (1st try, 2026-12-28, Opus sprint)
