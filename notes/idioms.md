@@ -2301,3 +2301,10 @@ Fix (.cpp): `Packet *SetPacket(Packet *p) { Packet *old = packet; packet = p; re
 result ignored. The unused load is removed, but its second use of the base keeps the `addiu`.
 Example: src/SLES_539.74/func_0021CC80.cpp
 Solved: func_0021CC80 (about 17th form, 2026-12-28, Opus sprint)
+
+## Two search loops picked by `bgtz k`, the `k <= 0` loop laid out first, mine the `k > 0` loop first (`bgtz` to a nearer target, or `blez`): write `k < 1`
+Sign: CLASS reorder+register, same size, score 23: both loops right but exchanged. `k <= 0`, `k > 0` and `k >= 1`, arms swapped,
+if/else, nested `if`s, a result local and inline helpers all put the `k > 0` loop first (or get longer).
+Fix: `if (k < 1) { loop; return NULL; } loop; return NULL;`. CW still emits `bgtz`; only the layout changes (as with `>= 1`, func_00460D80).
+Example: src/SLES_539.74/func_00256B50.c
+Solved: func_00256B50 (about 12th form, 2026-12-28, Opus sprint)
