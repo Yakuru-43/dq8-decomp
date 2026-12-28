@@ -2230,3 +2230,11 @@ Not tested on the open siblings with the same three `beql`s: func_001A2990 func_
 func_001A2D10, and func_001A6710's 0x60-slot family (their notes blame the compiler build; try this first).
 Example: src/SLES_539.74/func_001A2A20.c
 Solved: func_001A2A20 (3rd try) func_001A2C90 (2nd try) (2026-12-28, Opus sprint)
+
+## Range-checked `switch` returning a global's address, default stub laid out after the case (`beql $v0,$zero,+3; b <stub>; lui $v0` ... `stub: b <epi>; addiu $v0,%lo`), mine has the stub inline before the case: two returns in the case, `default: break;`
+Sign: CLASS structural, score 13 to 22, `%hi/%lo` of the same default string built three times. A ternary or an inline getter in
+`case 0`, `default: return D;`, one result local, and the whole `switch` in an inline helper all put the default stub first.
+Fix: `switch (slot->state) { case 0: if (slot->object != NULL) { return f(slot->object); } return D; default: break; } return D;`
+inside the range check, then the last `return D;` after it.
+Example: src/SLES_539.74/func_001ABE10.c
+Solved: func_001ABE10 (14th try, 2026-12-28, Opus sprint)
