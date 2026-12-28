@@ -2197,3 +2197,44 @@ Sign: CLASS structural, 4 B short, score 8, `void` function. It looks like a two
 Fix: `if (id == A || id == B) { if (count < 2) { return; } f(...); task->frame = 0; }`, nothing after it.
 Example: src/BATTLE/func_0046EE50.c
 Solved: func_0046EE50 (12th form tried, 2026-12-27, Opus sprint)
+
+## 4x4 matrix copied by four straight `lq; sq` pairs, mine a countdown loop (`addiu $v1,$zero,4; lq; addiu -1; sq; bgtz`): assign the four rows one by one
+Sign: CLASS structural, 8 B long, everything before the copy right. A struct assignment (`packet->mtx = mtx;`) gives the loop
+both for a `u128 row[4]` member and for four separate `u128` members.
+Fix: `packet->mtx.x = mtx.x; packet->mtx.y = mtx.y; packet->mtx.z = mtx.z; packet->mtx.w = mtx.w;` with `u128` members.
+Example: src/SLES_539.74/func_001484B0.c
+Solved: func_001484B0 (3rd try, 2026-12-28, Opus sprint)
+
+## Two parallel float expressions, `mtc1 $v1,$f3; nop` before the second `sub.s` and both `lwc1` first, mine 4 B short with no `nop` and other registers: initialise the second one first
+Sign: CLASS structural on a float leaf, same operations; `near = 255.0f * (1.0f - a); far = 255.0f * (1.0f - b);` where the asm
+computes `near` first. The declaration order moves the schedule and the `nop` too, not only the registers.
+Fix: declare the plain field loads first, then the two expressions in the reverse of the asm order (`far`, then `near`), each
+in its initializer; the stores stay in the asm order.
+Example: src/SLES_539.74/func_00157690.c
+Solved: func_00157690 (10th form tried, 2026-12-28, Opus sprint)
+
+## `dst[table[pos]] = src[in]` in a loop: the original loads the table byte first, mine loads `src[in]` first with `$a2`/`$a3` swapped: post-increment inside the subscripts
+Sign: CLASS reorder+register, score 9, same size, table permutation loop. With `pos++; in++;` as separate statements a local
+for the table byte (or for both bytes) changes nothing: CW still evaluates the right-hand side first.
+Fix: `u32 out = table[pos++]; dst[out] = src[in++];`: the increment pins the table load before the store statement. The
+counters were then right with the locals declared in the reverse of the asm's `$t` order (`word $t4`, `byte $t3`, ..., `in $t0`).
+Example: src/SLES_539.74/func_00158600.c
+Solved: func_00158600 (4th try, 2026-12-28, Opus sprint)
+
+## Free-slot list append, `beql $v1,$zero,<found>; sw $zero,next` and `beql head,$zero,+1; sw n,head`, mine `beqz <cold>; nop` with the stores after the body and `b` back: `if (n == NULL) return;` in the caller
+Sign: CLASS structural, score 24, 156 vs 124 B, with `node_add` from "Free-slot search + head/tail list append" and the caller
+written `if (n != NULL) { ... }`. Every one-instruction `if` of the inline is a likely branch in the original, a cold block in mine.
+Fix: change only the caller: `Node *n = node_add(pool); if (n == NULL) { return; } n->state = K; n->value = value;`.
+`if (p)` / `if (!p)` spellings and nesting the append under `if (n)` inside the inline change nothing.
+Not tested on the open siblings with the same three `beql`s: func_001A2990 func_001A2AA0 func_001A2B30 func_001A2BE0
+func_001A2D10, and func_001A6710's 0x60-slot family (their notes blame the compiler build; try this first).
+Example: src/SLES_539.74/func_001A2A20.c
+Solved: func_001A2A20 (3rd try) func_001A2C90 (2nd try) (2026-12-28, Opus sprint)
+
+## Range-checked `switch` returning a global's address, default stub laid out after the case (`beql $v0,$zero,+3; b <stub>; lui $v0` ... `stub: b <epi>; addiu $v0,%lo`), mine has the stub inline before the case: two returns in the case, `default: break;`
+Sign: CLASS structural, score 13 to 22, `%hi/%lo` of the same default string built three times. A ternary or an inline getter in
+`case 0`, `default: return D;`, one result local, and the whole `switch` in an inline helper all put the default stub first.
+Fix: `switch (slot->state) { case 0: if (slot->object != NULL) { return f(slot->object); } return D; default: break; } return D;`
+inside the range check, then the last `return D;` after it.
+Example: src/SLES_539.74/func_001ABE10.c
+Solved: func_001ABE10 (14th try, 2026-12-28, Opus sprint)
