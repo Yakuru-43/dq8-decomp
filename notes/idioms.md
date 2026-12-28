@@ -2171,3 +2171,29 @@ count local all keep the `blezl`. CW still emits `bgtz`/`blez` for `>= 1`, only 
 Fix: `if ((f(0) >= 1 || f(1) >= 1) && g() < 99999999) { a(); } else { b(); }`.
 Example: src/SHOP/func_00460D80.c
 Solved: SHOP func_00460D80 (about 18 forms, 2026-12-27, Opus sprint)
+
+## Call result guard `beql $v0,$zero,<epi>; daddu $v0,$zero,$zero` (no `sltu`) before a body with its own `if`, mine `beqz; nop` or `bnez $v0,+3; nop; b <epi>`: a `switch` on the raw result
+Sign: CLASS structural, 8 to 16 B long. A pointer result gives `beqz` (early return, positive test, and an if/else into one
+local), a `u32` result with an early return gives `bnez` + stub. Same family as the `sltu` entry (func_00340A90), but in C.
+Fix: type the result `u32` and write `switch (f(...)) { case 0: return 0; default: ...; return pos; }`.
+Example: src/MENU/func_00465610.c
+Solved: MENU func_00465610 (5th form, 2026-12-27, Opus sprint)
+
+## Global array pointer loaded into `$v1` and the scaled index in `$a0`, the original has them swapped (`lw $a0,%gp_rel(G); sll $v1,..; addu $a0,$a0,$v1`): copy the global to a local, then `+= i`
+Sign: CLASS reorder+register, score 7, same size, in a loop over a heap array held in a global pointer; `&G[i]` in the initializer.
+Fix: `Effect *effect = G; effect += i;`: the base and the element share one local, so the base is loaded into its register.
+Example: src/BATTLE/func_00467500.c
+Solved: BATTLE func_00467500 (2nd form, 2026-12-27, Opus sprint)
+
+## `jal g; daddu $a0,$v0,$zero` passing one call's `s16` result to the next, mine `dsll32/dsra32 $a0,$v0,16` (4 B long): the second callee takes an `s16`
+Sign: CLASS structural, score 15, in `g(f(x))` where `f` returns `s16` and `g` is declared with an `s32` parameter.
+Fix: declare `extern void g(s16);`: no widening at the call. A constant argument (`g(-1)`) compiles the same.
+Example: src/SHOP/func_004698D0.c
+Solved: SHOP func_004698D0 (2nd try, 2026-12-27, Opus sprint)
+
+## `beq id,A; beq id,B; nop; b <epi>; ld $ra`, then the body ending `b <back>` to that `b`, mine (a `switch`) falls into `ld $ra`: `if (id == A || id == B)` with an early return inside
+Sign: CLASS structural, 4 B short, score 8, `void` function. It looks like a two-case `switch`, but every `switch` form (`break` or
+`return`, `default` first or last, inline helper) loses the back-branch; `if (id != A && id != B) { return; }` gives `beq; bne`.
+Fix: `if (id == A || id == B) { if (count < 2) { return; } f(...); task->frame = 0; }`, nothing after it.
+Example: src/BATTLE/func_0046EE50.c
+Solved: func_0046EE50 (12th form tried, 2026-12-27, Opus sprint)
