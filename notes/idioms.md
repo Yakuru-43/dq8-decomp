@@ -2286,3 +2286,18 @@ a `switch` on the guard gives the `blezl`s but `beql; b` for the guard itself.
 Fix: `if (o->active == 0) { ...; if (o->a <= 0) { o->a = 0; } ...; f(K); return; }`, nothing after it.
 Example: src/SLES_539.74/func_0021FE50.c
 Solved: func_0021FE50 (about 23rd form, 2026-12-28, Opus sprint)
+
+## `addiu $v1,$zero,0x10; sra $v0,$v1,4; bgez $v1; addiu 0xF; sra` (a signed `/ 16` of a known constant): packet cursor and start in a local struct with an inline `Size()`
+Sign: CLASS structural in a DMA packet builder that returns its size in quadwords. `cur - start` on plain locals folds to a constant
+(64 B for 120); `(s32)` or `u8 *` differences keep `addiu $v0,$a1,0x10; subu` instead of the constant.
+Fix (.cpp): `struct Writer { Packet *start; Packet *cur; s32 Size() { return cur - start; } };`, a local `Writer`, and
+`writer.Size()` at each use. The same struct in C with `writer.cur - writer.start` written in place, no `Size(&writer)`, folds again.
+Example: src/SLES_539.74/func_0021CC80.cpp
+Solved: func_0021CC80 (2026-12-28, Opus sprint)
+
+## Member base built for one store (`addiu $a2,$a0,0xA0; ...; sw $a1,0x20($a2)`), mine folds to `sw $a1,0xC0($a0)`: a setter that returns the old value
+Sign: 4 B short, temporaries renamed all around it. A pointer local, a plain inline setter, an `s32` getter and a 2D member all fold.
+Fix (.cpp): `Packet *SetPacket(Packet *p) { Packet *old = packet; packet = p; return old; }`, called through a pointer local with the
+result ignored. The unused load is removed, but its second use of the base keeps the `addiu`.
+Example: src/SLES_539.74/func_0021CC80.cpp
+Solved: func_0021CC80 (about 17th form, 2026-12-28, Opus sprint)
