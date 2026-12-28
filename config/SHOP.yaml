@@ -52,7 +52,7 @@ segments:
       - [0x980, c, func_0045F640]
       - [0x9D0, c, func_0045F690]
       - [0xA40, c, func_0045F700]
-      - [0xAB0, asm, text_45F770]
+      - [0xAB0, c, func_0045F770]
       - [0xB20, c, func_0045F7E0]
       - [0xB60, asm, text_45F820]
       - [0x1110, c, func_0045FDD0]
