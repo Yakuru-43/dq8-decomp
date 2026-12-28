@@ -2042,7 +2042,7 @@ segments:
       - [0xC4E60, c, func_001C4E60]
       - [0xC4F00, c, func_001C4F00]
       - [0xC4F80, c, func_001C4F80]
-      - [0xC5080, asm, game_1C5080]
+      - [0xC5080, c, func_001C5080]
       - [0xC5180, c, func_001C5180]
       - [0xC5220, c, func_001C5220]
       - [0xC5330, asm, game_1C5330]
