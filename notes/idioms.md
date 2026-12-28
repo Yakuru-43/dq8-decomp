@@ -2270,3 +2270,11 @@ A `default: break;` (first or last), `return;` in the first case, a bare `if (p)
 Fix: `case 1: case 2: if (p == NULL) { return; } f(p, ...); break;`.
 Example: src/SLES_539.74/func_001FF3F0.c
 Solved: func_001FF3F0 (6th form, 2026-12-28, Opus sprint)
+
+## Table cell read once, but its address is built in full (`addu $v0,row,base; addiu $v0,$v0,0x840; addu $v0,$v0,$v1; lh $v0,0($v0)`), mine folds to `lh 0x840($v0)`: index the 2D member at the test and again at the return
+Sign: CLASS structural, 4 B short, in a "cell value, or -1 when negative" getter. The value in a local folds the member offset into
+the `lh`. A row or cell pointer local stepped by the column (`cell = t->rows[i]; cell += j;`) keeps the `addiu` but swaps `$v0`/`$v1`
+(reorder+register, score 7). Same cause as the "Two slot addresses" entry (func_0029B1A0), with a single load left after the CSE.
+Fix: `if (t->rows[i][j] <= -1) { return -1; } return t->rows[i][j];`, with `s16 rows[4][5];` in the struct and no locals.
+Example: src/SLES_539.74/func_00206880.c
+Solved: func_00206880 (13th form, 2026-12-28, Opus sprint)
