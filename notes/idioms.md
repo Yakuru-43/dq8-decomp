@@ -2278,3 +2278,11 @@ the `lh`. A row or cell pointer local stepped by the column (`cell = t->rows[i];
 Fix: `if (t->rows[i][j] <= -1) { return -1; } return t->rows[i][j];`, with `s16 rows[4][5];` in the struct and no locals.
 Example: src/SLES_539.74/func_00206880.c
 Solved: func_00206880 (13th form, 2026-12-28, Opus sprint)
+
+## `void`, body under one guard: `blezl $v0,+1; sh $zero,N(p)` clamps inline, then a call falling into `ld $ra`, mine `blez <cold>; nop` with the stores after the epilogue's `b`: `return;` after the call, inside the `if`
+Sign: CLASS structural, score 20, 140 B for 116; every one-instruction `if` of the body is a cold block in mine.
+An early `return;` on the guard, inline clamp helpers (`void`, value or 0/1 result, reference), `< 1`, and an empty `else` change nothing;
+a `switch` on the guard gives the `blezl`s but `beql; b` for the guard itself.
+Fix: `if (o->active == 0) { ...; if (o->a <= 0) { o->a = 0; } ...; f(K); return; }`, nothing after it.
+Example: src/SLES_539.74/func_0021FE50.c
+Solved: func_0021FE50 (about 23rd form, 2026-12-28, Opus sprint)
