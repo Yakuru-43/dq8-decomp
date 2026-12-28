@@ -2245,3 +2245,12 @@ Fix: `static inline s32 Set(s32 i, s32 v) { if (i >= 0 && i < N) { D[i] = v; ret
 `return Set(i, v) > 0;` in the caller. Other spellings were not tried.
 Example: src/SLES_539.74/func_001CD3F0.c
 Solved: func_001CD3F0 (1st try, 2026-12-28, Opus sprint)
+
+## Null arm of `node ? &node->item : 0` laid out last (`beqz n,<cold>; nop; addiu $v0,n,0x10` ... `cold: b <back>; daddu $v0,$zero,$zero`), mine `beqz +3; nop; b +2; addiu; daddu`: a member getter with a local
+Sign: CLASS reorder+register, score 14, same size, after an inlined "find by id, or the first one for -1" list search. The address
+form of the func_0015E860 entry, but a getter that is just `return &item;` is folded away and changes nothing, like every spelling
+of the select (ternary, early return, `== NULL`, integer types). The search written in place with `goto` gives `beql`s (12 B short).
+Fix (.cpp): `Item *GetItem() { Item *result = &item; return result; }` in the node, called in the non-null arm of an inline
+`NodeItem(Node *node) { if (node != NULL) { return node->GetItem(); } return NULL; }`; the search is its own inline `FindNode`.
+Example: src/SLES_539.74/func_001E7360.cpp
+Solved: func_001E7360 (about 50 forms), func_001E77F0 (1st try with it) (2026-12-28, Opus sprint)
