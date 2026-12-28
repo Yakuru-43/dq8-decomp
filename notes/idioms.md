@@ -2315,3 +2315,11 @@ two locals, or assigning after declaring, changes nothing.
 Fix: no local for the first result: `print(buf, f(K), g());`. The unnamed result then takes `$s0` and the named local `$s1`.
 Example: src/SLES_539.74/func_00263ED0.c
 Solved: func_00263ED0 (4th form, 2026-12-28, Opus sprint)
+
+## Handle parameter copied `lwc1 $f0,0x8($sp); swc1 $f0,0xC($sp)`, then halves read with `lhu 0xC`/`0xE($sp)`, mine copies two halves (`lhu; lhu; sh; sh`): `u32` bit-fields in the union
+Sign: CLASS structural, 12 B long, the by-value `{ u32 raw; struct { u16 index; u16 key; } part; }` union passed on to an inline lookup.
+Fix: declare the halves `u32 index : 16; u32 key : 16;`. The copy goes through the FPU and the reads stay `lhu`. The null test `sltu; xori` is
+`bool IsNull() const { return !(0 < raw); }` (.cpp). If the key compare then has the `sll` late and `$v0`/`$v1` swapped, read the table
+through a member getter into a local: `u32 key = pool->GetKey(index); if (key == id.part.key)` (the getter without the local swaps the `bne`).
+Example: src/SLES_539.74/func_00270F80.cpp
+Solved: func_00270F80 (about 12th form, 2026-12-28, Opus sprint). Not tried: func_00271000, the same lookup inlined.
