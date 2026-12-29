@@ -2254,3 +2254,87 @@ Fix (.cpp): `Item *GetItem() { Item *result = &item; return result; }` in the no
 `NodeItem(Node *node) { if (node != NULL) { return node->GetItem(); } return NULL; }`; the search is its own inline `FindNode`.
 Example: src/SLES_539.74/func_001E7360.cpp
 Solved: func_001E7360 (about 50 forms), func_001E77F0 (1st try with it) (2026-12-28, Opus sprint)
+
+## `void` guard `bnez p,+3; nop; b <epi>; ld $ra`, then the body, whose last test is `beqz v,<epi>; nop; b <back to that b>; sw`, mine `beqz p,<epi>` (12 B short) or the stub on the second test: both tests bare
+Sign: CLASS structural, score 18, 104 B for 116, with `if (p != NULL) { ...; if (v != 0) { store; } }`. An early `return;` on the null
+pointer gives the right size but puts the `b <epi>` stub on the second test (reorder+register, score 13). Inline helpers, `while`
+with a `break`, `switch` and a trailing `return;` don't move it.
+Fix: `if (unit->motion) { ...; if (motion->unk28) { motion->unk4 = 0; } }`, nested, no `!= NULL` / `!= 0`, nothing after it.
+Example: src/SLES_539.74/func_001FB4F0.c
+Solved: func_001FB4F0 (about 20 forms, 2026-12-28, Opus sprint)
+
+## `void` `switch`, the no-case exit is `b <epi>; nop`, mine `b <epi+1>; ld $ra`: early `return;` on the null pointer in the last case
+Sign: CLASS structural, score 2, same size, only that `b` and its delay slot differ; the last case is `if (p != NULL) { f(p); } break;`.
+A `default: break;` (first or last), `return;` in the first case, a bare `if (p)` and an inline helper change nothing; a
+`return;` at the end of the last case is worse (score 3).
+Fix: `case 1: case 2: if (p == NULL) { return; } f(p, ...); break;`.
+Example: src/SLES_539.74/func_001FF3F0.c
+Solved: func_001FF3F0 (6th form, 2026-12-28, Opus sprint)
+
+## Table cell read once, but its address is built in full (`addu $v0,row,base; addiu $v0,$v0,0x840; addu $v0,$v0,$v1; lh $v0,0($v0)`), mine folds to `lh 0x840($v0)`: index the 2D member at the test and again at the return
+Sign: CLASS structural, 4 B short, in a "cell value, or -1 when negative" getter. The value in a local folds the member offset into
+the `lh`. A row or cell pointer local stepped by the column (`cell = t->rows[i]; cell += j;`) keeps the `addiu` but swaps `$v0`/`$v1`
+(reorder+register, score 7). Same cause as the "Two slot addresses" entry (func_0029B1A0), with a single load left after the CSE.
+Fix: `if (t->rows[i][j] <= -1) { return -1; } return t->rows[i][j];`, with `s16 rows[4][5];` in the struct and no locals.
+Example: src/SLES_539.74/func_00206880.c
+Solved: func_00206880 (13th form, 2026-12-28, Opus sprint)
+
+## `void`, body under one guard: `blezl $v0,+1; sh $zero,N(p)` clamps inline, then a call falling into `ld $ra`, mine `blez <cold>; nop` with the stores after the epilogue's `b`: `return;` after the call, inside the `if`
+Sign: CLASS structural, score 20, 140 B for 116; every one-instruction `if` of the body is a cold block in mine.
+An early `return;` on the guard, inline clamp helpers (`void`, value or 0/1 result, reference), `< 1`, and an empty `else` change nothing;
+a `switch` on the guard gives the `blezl`s but `beql; b` for the guard itself.
+Fix: `if (o->active == 0) { ...; if (o->a <= 0) { o->a = 0; } ...; f(K); return; }`, nothing after it.
+Example: src/SLES_539.74/func_0021FE50.c
+Solved: func_0021FE50 (about 23rd form, 2026-12-28, Opus sprint)
+
+## `addiu $v1,$zero,0x10; sra $v0,$v1,4; bgez $v1; addiu 0xF; sra` (a signed `/ 16` of a known constant): packet cursor and start in a local struct with an inline `Size()`
+Sign: CLASS structural in a DMA packet builder that returns its size in quadwords. `cur - start` on plain locals folds to a constant
+(64 B for 120); `(s32)` or `u8 *` differences keep `addiu $v0,$a1,0x10; subu` instead of the constant.
+Fix (.cpp): `struct Writer { Packet *start; Packet *cur; s32 Size() { return cur - start; } };`, a local `Writer`, and
+`writer.Size()` at each use. The same struct in C with `writer.cur - writer.start` written in place, no `Size(&writer)`, folds again.
+Example: src/SLES_539.74/func_0021CC80.cpp
+Solved: func_0021CC80 (2026-12-28, Opus sprint)
+
+## Member base built for one store (`addiu $a2,$a0,0xA0; ...; sw $a1,0x20($a2)`), mine folds to `sw $a1,0xC0($a0)`: a setter that returns the old value
+Sign: 4 B short, temporaries renamed all around it. A pointer local, a plain inline setter, an `s32` getter and a 2D member all fold.
+Fix (.cpp): `Packet *SetPacket(Packet *p) { Packet *old = packet; packet = p; return old; }`, called through a pointer local with the
+result ignored. The unused load is removed, but its second use of the base keeps the `addiu`.
+Example: src/SLES_539.74/func_0021CC80.cpp
+Solved: func_0021CC80 (about 17th form, 2026-12-28, Opus sprint)
+
+## Two search loops picked by `bgtz k`, the `k <= 0` loop laid out first, mine the `k > 0` loop first (`bgtz` to a nearer target, or `blez`): write `k < 1`
+Sign: CLASS reorder+register, same size, score 23: both loops right but exchanged. `k <= 0`, `k > 0` and `k >= 1`, arms swapped,
+if/else, nested `if`s, a result local and inline helpers all put the `k > 0` loop first (or get longer).
+Fix: `if (k < 1) { loop; return NULL; } loop; return NULL;`. CW still emits `bgtz`; only the layout changes (as with `>= 1`, func_00460D80).
+Example: src/SLES_539.74/func_00256B50.c
+Solved: func_00256B50 (about 12th form, 2026-12-28, Opus sprint)
+
+## A local and a call result saved for the next call have `$s0`/`$s1` swapped (`daddu $s0,$v0` in the second `jal`'s slot, then `daddu $a1,$s0; daddu $a2,$v0`): nest both calls in the argument list
+Sign: CLASS reorder+register, score 7, same size, in `format = f(K); print(buf, format, g());`. Swapping the declarations of the
+two locals, or assigning after declaring, changes nothing.
+Fix: no local for the first result: `print(buf, f(K), g());`. The unnamed result then takes `$s0` and the named local `$s1`.
+Example: src/SLES_539.74/func_00263ED0.c
+Solved: func_00263ED0 (4th form, 2026-12-28, Opus sprint)
+
+## Handle parameter copied `lwc1 $f0,0x8($sp); swc1 $f0,0xC($sp)`, then halves read with `lhu 0xC`/`0xE($sp)`, mine copies two halves (`lhu; lhu; sh; sh`): `u32` bit-fields in the union
+Sign: CLASS structural, 12 B long, the by-value `{ u32 raw; struct { u16 index; u16 key; } part; }` union passed on to an inline lookup.
+Fix: declare the halves `u32 index : 16; u32 key : 16;`. The copy goes through the FPU and the reads stay `lhu`. The null test `sltu; xori` is
+`bool IsNull() const { return !(0 < raw); }` (.cpp). If the key compare then has the `sll` late and `$v0`/`$v1` swapped, read the table
+through a member getter into a local: `u32 key = pool->GetKey(index); if (key == id.part.key)` (the getter without the local swaps the `bne`).
+Example: src/SLES_539.74/func_00270F80.cpp
+Solved: func_00270F80 (about 12th form, 2026-12-28, Opus sprint). Not tried: func_00271000, the same lookup inlined.
+
+## Random unit float `lui $v0,0x3000; mtc1; mul.s $f2,$f0,$f1` after `func_00132D38`, mine `lui 0x4F00; div.s`: multiply by the reciprocal
+Sign: CLASS structural, score 2, same size: only the constant and the `mul.s`/`div.s` differ. 0x30000000 is 2^-31.
+Fix: `(1.0f / 2147483648.0f) * (f32)func_00132D38()`, the constant first (it is the first `mul.s` operand). CW folds the constant
+divide, but does not turn `x / 2147483648.0f` into a multiply (func_0013BC60 is the divide form).
+Example: src/SLES_539.74/func_00297170.c
+Solved: func_00297170 (2nd form, 2026-12-28, Opus sprint)
+
+## Endless table scan `lh $v0; bltzl $v0,<epi>; daddu $v0,$zero,$zero; beq $v0,$a0,<call>`, mine `bgez +3; nop; b <epi>; v0 = 0`: positive test, `return 0;` in the `else`
+Sign: CLASS structural, score 23, 8 B long. The end-of-table test on the loaded integer is an early `if (e < 0) { return 0; }`;
+`e >= 0` as the loop condition rotates the loop instead (score 26).
+Fix: `for (i = 0;; i++) { e = table[i].id; if (e >= 0) { if (e == id) { return f(id); } } else { return 0; } }`. The `s32` local `e`
+also puts the loaded value first in the `beq` (without it: `beq $a0,$v0`).
+Example: src/SLES_539.74/func_002AEB40.c
+Solved: func_002AEB40 (4th form, 2026-12-28, Opus sprint)
