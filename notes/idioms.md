@@ -2435,3 +2435,9 @@ Sign: CLASS structural, score 18, 112 B for 120. `if (f())`, `!= 0`, an early `r
 Fix (.cpp): `if (f(menu, 0) != false) { ...; }`, `f` still declared `s32`, nothing after the `if`.
 Example: src/SHOP/func_00461890.cpp
 Solved: func_00461890 (6th form, 2026-12-29, Opus sprint)
+
+## Dead `lw $v1,N($s0)` between the last `jal` and the epilogue of a `void` function: a final compare with no effect
+Sign: the field stored from an earlier call is reloaded after the last call and never used (likely a compiled-out check).
+Fix: `points = f(...); if (points != r->points) { return; }` as the last statement. The branch goes away, the load stays.
+Example: src/BATTLE/func_004652C0.c
+Solved: func_004652C0 (1st form, 2026-12-29, Opus sprint)
