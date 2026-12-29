@@ -2361,3 +2361,18 @@ The bytes must be an array: `u8 r, g, b, a` members add `addiu $aN,$sp,K` and re
 `Color color = UnpackColor(packed);` with the stores in the function swaps the 0x10 and 0x18 slots (score 8).
 Example: src/SLES_539.74/func_002E2240.c
 Solved: func_002E2240 (6th form, 2026-12-29, Opus sprint)
+
+## Last two call args `daddu $a3,$v0; jal; daddu $t0,$sN`, mine has them swapped: the parameter passed on is a pointer, and the byte getters are nested in the call
+Sign: CLASS reorder-only, score 2, in a wrapper `f(obj, a(src), b(src), c(src), arg2)` with `arg2` typed `s32`.
+Fix: `void *arg2` in the function and in the callee's prototype (the `f32` return was fixed in the same step, not tested apart).
+Then `andi 0xFF` on each result (score 6) goes away with `u8` getters, `u8` parameters and the calls nested as arguments;
+`u8` or `s32` locals for the results keep the `andi`.
+Example: src/SLES_539.74/func_00317E70.c
+Solved: func_00317E70 (5th form, 2026-12-29, Opus sprint)
+
+## `beql $s1,$zero,<epi>; addiu $v0,$zero,-1`, and a second -1 laid out cold as `b <epi>; addiu $v0,$zero,-1` after the epilogue's `b; ld $ra`: a ternary over an inline helper
+Sign: mine lets the cold -1 fall into its own `ld $ra` (score 6-8). Fields the helper needs are all loaded before its null test.
+Fix: `return work == NULL ? -1 : AddNode(work, 7);`, where the `static inline` loads the fields into locals and has its own early
+`return -1;`. An early `return -1;` in the caller instead of the ternary is 4 B longer (score 8).
+Example: src/SLES_539.74/func_00324990.c
+Solved: func_00324990 (4th form) func_00324A10 (1st form) (2026-12-29, Opus sprint)
