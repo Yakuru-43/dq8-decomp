@@ -2448,3 +2448,13 @@ Fix: `static inline void SetRotation(void *obj, f32 x, f32 y, f32 z)` holding th
 stores and the call; the caller passes the global: `SetRotation(G, 0.0f, angle, 0.0f);`.
 Example: src/CASINO/func_004718A0.c
 Solved: func_004718A0 (2nd form, 2026-12-29, Opus sprint)
+
+## try/catch that cleans up and rethrows: a dead block with `func_00102670(0, 0, 0)` and `func_00101020($fp + N)`
+Sign: `sq $fp` / `addu $fp,$sp` frame, `sw $sp, N($fp)` before the body, then `b` over a block nothing jumps to: the
+cleanup call, `jal func_00102670` with `$a0`-`$a2` = 0, `jal func_00101020; addiu $a0,$fp,M`, `lw $sp, N($fp)`.
+Fix: a `.cpp` with `try { body } catch (...) { cleanup; throw; }`. `func_00102670` is `__throw`, `func_00101020` is
+`__end__catch`. A `beqz $v0` around the store after `func_00100970` (operator new) is the null check of a `new` with a
+constructor: give the struct an inline `operator new` calling `func_00100970`. try_match.py says MATCH, verify.py says
+`LINK` until `__throw = 0x102670;` and `__end__catch = 0x101020;` are in config/symbol_addrs_SLES_539.74.txt (integration).
+Example: notes/needs-claude/func_00102C10_best.cpp
+Solved: func_00102C10 (byte match, waiting for the aliases; 1st try, 2026-12-29, Opus sprint)
