@@ -2472,3 +2472,10 @@ Sign: CLASS structural. An if/else into one local goes through `$v0` (score 21);
 Fix: `u32 r = Create(buffer, ...); if (r == 0) { return r; } return f(...) != 0 ? r : 0;`. `if (f() == 0) { r = 0; }` misses (score 20).
 Example: src/SLES_539.74/func_00151890.c
 Solved: func_00151890 (3rd form, 2026-12-29, Opus sprint)
+
+## `lui; ori; dsll32 r,r,0` or'ed with `ori 0xFFFF; dsll 16; ori 0xFFFF`, then `dsll32 v,v,N; or; sd`, mine a short `lui; ori` mask and `dsll N`: the bitfield is in the high word
+Sign: CLASS structural, 20 B short. `dsll32 N` shifts by 32 + N, and the first constant is the high half of the mask
+(m2c and the asm comment show it as a 32-bit value): `0xFFF8001F` + `dsll32 5` is bits 37 to 50, TEX0's CBP.
+Fix: `u64 low : 37; u64 cbp : 14; u64 high : 13;`, a plain assignment. The GS register layouts give the names.
+Example: src/SLES_539.74/func_0015B7A0.c
+Solved: func_0015B7A0 (2nd try, 2026-12-29, Opus sprint)
