@@ -2338,3 +2338,11 @@ Fix: `for (i = 0;; i++) { e = table[i].id; if (e >= 0) { if (e == id) { return f
 also puts the loaded value first in the `beq` (without it: `beq $a0,$v0`).
 Example: src/SLES_539.74/func_002AEB40.c
 Solved: func_002AEB40 (4th form, 2026-12-28, Opus sprint)
+
+## Saved parameters out of order (`$s4,$a0; $s3,$a3; $s2,$a2; $s1,$a1`, mine `$s4,$a0; $s3,$a1; $s2,$a2; $s1,$a3`): `u32` local copies of the `s32` parameters
+Sign: CLASS reorder+register, score 4, only the `daddu $sN,$aM` pairs and their uses. CW gives untouched parameters the high `$s`
+registers in order, then the locals. A `char *`/`void *`/`s16`/`s64` parameter, `right -= f()` and an all-`s32` inline do not move them.
+Fix: copy the parameters that sit too low into `u32` locals, the higher register declared first: `u32 index = arg2; u32 id = arg1;`,
+and use only the locals. A `static inline` with `u32` parameters called with the `s32` ones gives the same code.
+Example: src/SLES_539.74/func_002D6560.c (func_002D65E0 has the same register order, not tried)
+Solved: func_002D6560 (9th form, 2026-12-29, Opus sprint)
