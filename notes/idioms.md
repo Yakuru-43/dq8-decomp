@@ -2458,3 +2458,17 @@ constructor: give the struct an inline `operator new` calling `func_00100970`. t
 `LINK` until `__throw = 0x102670;` and `__end__catch = 0x101020;` are in config/symbol_addrs_SLES_539.74.txt (integration).
 Example: notes/needs-claude/func_00102C10_best.cpp
 Solved: func_00102C10 (byte match, waiting for the aliases; 1st try, 2026-12-29, Opus sprint)
+
+## Compare chain `beq k,1; nop; beq k,2; nop`, default inline, bodies out of line in the *same* order (1, 2), each retesting the null predicate: an `if` chain calling inline getters
+Sign: CLASS reorder+register, score 4, with a `switch`: it reverses either the tests or the bodies. The bodies start with
+`beql $v1,$zero` on the `sltu $v1,$zero,p` of the entry guard. Hand-written `if (p != 0)` bodies come out inline.
+Fix (.cpp): `if ((p != 0) == false) { return 0; } if (key == 1) { return GetA(handle); } if (key == 2) { return GetB(handle); }`,
+the getters being inline copies of the matched neighbours, `(body != 0) != false` with two returns, reloading `handle->body`.
+Example: src/SLES_539.74/func_0014C680.cpp
+Solved: func_0014C680 (1st try, 2026-12-29, Opus sprint)
+
+## `b +2; daddu $s0,$v0,$zero; daddu $s0,$zero,$zero`, then `bnez $s0,+3; nop; b <epi>; daddu $v0,$s0,$zero`, end `movz $s0,$zero,$v0`: an inline null-checking helper returning `u32`
+Sign: CLASS structural. An if/else into one local goes through `$v0` (score 21); a pointer result inverts the guard (score 8).
+Fix: `u32 r = Create(buffer, ...); if (r == 0) { return r; } return f(...) != 0 ? r : 0;`. `if (f() == 0) { r = 0; }` misses (score 20).
+Example: src/SLES_539.74/func_00151890.c
+Solved: func_00151890 (3rd form, 2026-12-29, Opus sprint)
