@@ -2479,3 +2479,10 @@ Sign: CLASS structural, 20 B short. `dsll32 N` shifts by 32 + N, and the first c
 Fix: `u64 low : 37; u64 cbp : 14; u64 high : 13;`, a plain assignment. The GS register layouts give the names.
 Example: src/SLES_539.74/func_0015B7A0.c
 Solved: func_0015B7A0 (2nd try, 2026-12-29, Opus sprint)
+
+## Global pointer loaded once per arm for two stores (`lw $v1,%gp_rel(G); sb; swc1`), mine reloads it between them: an inline setter taking the pointer
+Sign: CLASS structural, 4 B long per arm (score 27). `G->flag = 1; G->scale = x;` loads `G` again after the first store.
+Fix: `static inline void SetScale(Work *work, u8 enabled, f32 scale) { ... }`, called `SetScale(G, 1, x)` in each arm. The arms were
+also reordered in the same try, to `if (v == 0) ... else if (count != 2) ... else ...` (cold arms first, inline arm last).
+Example: src/SLES_539.74/func_001C0890.c
+Solved: func_001C0890 (2nd try, 2026-12-29, Opus sprint). Not tried: a `Work *` local in each arm.
