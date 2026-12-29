@@ -2376,3 +2376,10 @@ Fix: `return work == NULL ? -1 : AddNode(work, 7);`, where the `static inline` l
 `return -1;`. An early `return -1;` in the caller instead of the ternary is 4 B longer (score 8).
 Example: src/SLES_539.74/func_00324990.c
 Solved: func_00324990 (4th form) func_00324A10 (1st form) (2026-12-29, Opus sprint)
+
+## Deleting destructor, `addiu $a0,$s1,N; bnez $a0,<cold>; nop` with `cold: jal f; nop; b <back>` after the `b <epi>`, mine `beqz +3` with the call inline: an inline member destructor
+Sign: `(this, s16 flags)`, `flags > 0` frees the object; a part's address `this + N` is null-tested before a cleanup call.
+CLASS structural, score 19, 12 B short. A plain `if (obj + N != NULL)` or a C inline helper with an early return keeps the call inline.
+Fix (.cpp): `struct Part { ...; ~Part() { f(this); } };` and an explicit `obj->part.~Part();` in the `extern "C"` function.
+Example: src/SLES_539.74/func_00327510.cpp
+Solved: func_00327510 (4th form, 2026-12-29, Opus sprint)
