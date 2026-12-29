@@ -2420,3 +2420,11 @@ In the same function `lh $a0,2($s0); jal; sw $zero,0x68($s0)` (mine `sw; jal; lh
 before the store, and `beqz <end>` with the last call cold an early `return;` on the guard with a positive `if (-1.0f != volume)`.
 Example: src/SLES_539.74/func_003727D0.c
 Solved: func_003727D0 (about 17th form, 2026-12-29, Opus sprint)
+
+## Constant-range loop `b <test>; addiu $s0,$zero,A` ... `sltiu $v1,$s0,B; bnel $v1,$zero,<top>`, mine drops the entry `b` and ends `bnez; nop`: a signed counter against an unsigned bound
+Sign: CLASS structural, score 6, same size: the first test is obviously true, yet the original jumps to it. With a `u32` counter
+CW folds that test away and enters the body directly.
+Fix: `s32 id; for (id = 0x2B7A; id < 0x2B7Eu; id++)`: the mixed signedness gives the `sltiu` and stops the fold. It also moved
+an earlier `addiu $v0,$zero,1` compare constant to the original's `$v1`.
+Example: src/SLES_539.74/func_0037CDB0.cpp
+Solved: func_0037CDB0 (3rd form, 2026-12-29, Opus sprint)
