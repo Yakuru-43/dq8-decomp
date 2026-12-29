@@ -2441,3 +2441,10 @@ Sign: the field stored from an earlier call is reloaded after the last call and 
 Fix: `points = f(...); if (points != r->points) { return; }` as the last statement. The branch goes away, the load stays.
 Example: src/BATTLE/func_004652C0.c
 Solved: func_004652C0 (1st form, 2026-12-29, Opus sprint)
+
+## Call argument loaded above a stack-vector clear loop (`lw $a0,%gp_rel(G); addiu $v1,$sp,0x10; beqz $v1; addiu $v0,$zero,0x10`), mine loads it after the loop: the clear, stores and call are an inline helper
+Sign: CLASS reorder+register, score 11, same size; the first argument of the call after the `sb $zero` loop is already in `$a0` before it.
+Fix: `static inline void SetRotation(void *obj, f32 x, f32 y, f32 z)` holding the vector, its byte clear, the three
+stores and the call; the caller passes the global: `SetRotation(G, 0.0f, angle, 0.0f);`.
+Example: src/CASINO/func_004718A0.c
+Solved: func_004718A0 (2nd form, 2026-12-29, Opus sprint)
