@@ -2344,5 +2344,12 @@ Sign: CLASS reorder+register, score 4, only the `daddu $sN,$aM` pairs and their 
 registers in order, then the locals. A `char *`/`void *`/`s16`/`s64` parameter, `right -= f()` and an all-`s32` inline do not move them.
 Fix: copy the parameters that sit too low into `u32` locals, the higher register declared first: `u32 index = arg2; u32 id = arg1;`,
 and use only the locals. A `static inline` with `u32` parameters called with the `s32` ones gives the same code.
-Example: src/SLES_539.74/func_002D6560.c (func_002D65E0 has the same register order, not tried)
-Solved: func_002D6560 (9th form, 2026-12-29, Opus sprint)
+Example: src/SLES_539.74/func_002D6560.c
+Solved: func_002D6560 (9th form) func_002D65E0 (1st form) (2026-12-29, Opus sprint)
+
+## Two call guards `beqz $v0,<far>; nop` before a search loop, then three zeros in a row (`b <epi>; v0 = 0; b <epi>; v0 = 0; v0 = 0`), mine `beql $v0,$zero,<epi>; v0 = 0` twice and one zero: nest the guards, each level with its own `return NULL;`
+Sign: CLASS structural, score 16, 16 B short, with early `return NULL;` guards. The loop's zero comes first, the outer guard's last.
+Fix: `if (part) { entry = f(part); if (entry) { for (...) { ... } return NULL; } return NULL; } return NULL;`. The `for` increments
+follow the asm order (`entry++, i++`).
+Example: src/SLES_539.74/func_002D76E0.c
+Solved: func_002D76E0 (2nd form) func_002D7760 (2026-12-29, Opus sprint)
