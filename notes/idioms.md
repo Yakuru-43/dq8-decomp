@@ -2353,3 +2353,11 @@ Fix: `if (part) { entry = f(part); if (entry) { for (...) { ... } return NULL; }
 follow the asm order (`entry++, i++`).
 Example: src/SLES_539.74/func_002D76E0.c
 Solved: func_002D76E0 (2nd form) func_002D7760 (2026-12-29, Opus sprint)
+
+## Leaf that builds an RGBAQ colour on the stack and copies it twice (`lwc1/lw/swc1/sw`, then `ld/sd`) before the byte stores: two inlines, one returning the struct, one taking it by value
+Sign: `sb` x4 at 0x8($sp), copy to 0x18, `ld/sd` to 0x10, four `lbu`, four `sb` to the object.
+Fix: `SetColor(text, UnpackColor(packed));`, both `static inline`, on `struct { union { u32 word; u8 c[4]; } rgba; f32 q; }`.
+The bytes must be an array: `u8 r, g, b, a` members add `addiu $aN,$sp,K` and reloads (score 49, 160 B for 116).
+`Color color = UnpackColor(packed);` with the stores in the function swaps the 0x10 and 0x18 slots (score 8).
+Example: src/SLES_539.74/func_002E2240.c
+Solved: func_002E2240 (6th form, 2026-12-29, Opus sprint)
