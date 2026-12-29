@@ -2383,3 +2383,17 @@ CLASS structural, score 19, 12 B short. A plain `if (obj + N != NULL)` or a C in
 Fix (.cpp): `struct Part { ...; ~Part() { f(this); } };` and an explicit `obj->part.~Part();` in the `extern "C"` function.
 Example: src/SLES_539.74/func_00327510.cpp
 Solved: func_00327510 (4th form, 2026-12-29, Opus sprint)
+
+## Search loop with two hit tests, last one ends `b <stub>; nop`, `stub: b <ret>; nop` after the loop exit's zero, increment cold after it, mine has no stub: one `if` with `||`, one `return p;`
+Sign: CLASS structural, score 12, 8 B short, everything before the last hit test right. Two `if`s each with its own `return p;`
+(also `else if`, `continue`, an inline find helper) lose the stub; `goto`/`break` to a shared return and a `switch` are further off.
+Fix: `if (p->id == id && (p->kind < 0 || (p->kind >= 0 && p->kind == kind))) { return p; }` in the plain `for`.
+Example: src/SLES_539.74/func_0033F510.c
+Solved: func_0033F510 (8th form, 2026-12-29, Opus sprint)
+
+## `sltu $v0,$zero,p; bnel $v0,$zero,+2; lh r,N(p); daddu r,$zero,$zero` (load in the slot, zero after), mine `beql; r = 0; lh`: the zero arm first, tested `== false`
+Sign: CLASS structural, score 3, same size (.cpp). A `switch` on `p != 0`, or `(p != 0) != false ? p->n : 0`, gives the `beql` form.
+Fix: `(p != 0) == false ? 0 : p->n`, or an inline getter with `if ((p != 0) == false) { return 0; } return p->n;`.
+One function can hold both forms: func_00341F40 has the ternary before a call and the `switch` getter after it.
+Example: src/SLES_539.74/func_00341F40.cpp
+Solved: func_00341F40 (4th form, 2026-12-29, Opus sprint)
