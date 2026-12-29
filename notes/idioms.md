@@ -2405,3 +2405,18 @@ Fix: the original was probably `dist > 40.0`, but the helpers have no such names
 `double func_0013A900(f32); s32 func_00100260(double, double);`: `if (func_00100260(func_0013A900(dist), 40.0))` gives the same code.
 Example: src/SLES_539.74/func_00363370.c
 Solved: func_00363370 (2026-12-29, Opus sprint)
+
+## Null arm `b <epi>; daddu $v0,$zero,$zero` laid out after the search loop's own zero and before the cold increment, guard `beqz p,<far>`, mine merges it into the epilogue (4 B short) or has `bnez p; b <epi>` first: a `switch` on the raw pointer
+Sign: CLASS structural, score 14 with `if (p != NULL) { loop; return NULL; } return NULL;` (also `else`, inline helper, `s32` result), score 5
+with an early `return NULL;` or `if (p == NULL) {} else {}`. `switch (p != NULL)` adds a `sltu` (score 21).
+Fix: `switch ((s32)state) { case 0: return NULL; default: for (...) { ... } return NULL; }`.
+Example: src/SLES_539.74/func_00370B30.c
+Solved: func_00370B30 (about 20th form, 2026-12-29, Opus sprint)
+
+## `mul.s $f2,$f2,$f3` whose second operand was loaded first (`lwc1 $f3,0x14; lwc1 $f2,0x10`), mine loads the first operand first or has `mul.s $f2,$f3,$f2`: the second factor in the result's local
+Sign: CLASS reorder+register, score 3 (`scale * (a * b)`, a `b` local used once, inline getters) or 1 (`b = a * b;`, `b *= a;`).
+Fix: `volume = s->fade; volume = s->scale * (s->volume * volume);`: a local assigned twice is not folded back into its use.
+In the same function `lh $a0,2($s0); jal; sw $zero,0x68($s0)` (mine `sw; jal; lh`) needed the call's argument in an `s16` local
+before the store, and `beqz <end>` with the last call cold an early `return;` on the guard with a positive `if (-1.0f != volume)`.
+Example: src/SLES_539.74/func_003727D0.c
+Solved: func_003727D0 (about 17th form, 2026-12-29, Opus sprint)
