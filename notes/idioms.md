@@ -2428,3 +2428,10 @@ Fix: `s32 id; for (id = 0x2B7A; id < 0x2B7Eu; id++)`: the mixed signedness gives
 an earlier `addiu $v0,$zero,1` compare constant to the original's `$v1`.
 Example: src/SLES_539.74/func_0037CDB0.cpp
 Solved: func_0037CDB0 (3rd form, 2026-12-29, Opus sprint)
+
+## `void` guard on a call result: `bnel $v0,$zero,+3; lw; b <epi>; ld $ra`, the body then ends `b <back to that b>; nop`, mine `beqz $v0,<epi>; nop` with the body inline (8 B short): the raw `s32` tested `!= false`
+Sign: CLASS structural, score 18, 112 B for 120. `if (f())`, `!= 0`, an early `return;` and `switch { case 0: return; }` all give the
+`beqz`; a `switch` with a `default` is 16 B long; `switch (f() != 0) { case 1: }` has the right blocks but a `sltu; li 1; beql` test.
+Fix (.cpp): `if (f(menu, 0) != false) { ...; }`, `f` still declared `s32`, nothing after the `if`.
+Example: src/SHOP/func_00461890.cpp
+Solved: func_00461890 (6th form, 2026-12-29, Opus sprint)
