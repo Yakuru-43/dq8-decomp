@@ -2397,3 +2397,11 @@ Fix: `(p != 0) == false ? 0 : p->n`, or an inline getter with `if ((p != 0) == f
 One function can hold both forms: func_00341F40 has the ternary before a call and the `switch` getter after it.
 Example: src/SLES_539.74/func_00341F40.cpp
 Solved: func_00341F40 (4th form, 2026-12-29, Opus sprint)
+
+## `jal func_0013A900; ...; lui 0x4044; dsll32 $a1; jal func_00100260; bnel $v0`: a float compared with a `double` constant, helpers called by name
+Sign: try_match says MATCH for `if (dist > 40.0)`, verify.py says LINK, `undefined reference to 'fptodp'`. The `lui; dsll32` pair
+is the high half of a double (0x4044000000000000 = 40.0); func_00100260 is `dpcmp(a, b) > 0`.
+Fix: the original was probably `dist > 40.0`, but the helpers have no such names in this tree. Call them with real prototypes,
+`double func_0013A900(f32); s32 func_00100260(double, double);`: `if (func_00100260(func_0013A900(dist), 40.0))` gives the same code.
+Example: src/SLES_539.74/func_00363370.c
+Solved: func_00363370 (2026-12-29, Opus sprint)
