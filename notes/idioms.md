@@ -2675,3 +2675,9 @@ Fix: `for (i = 0; ids[i] >= 0; i++) { id = ids[i]; f(obj, id); }` with `s32 id`.
 calls DATA: use `extern s8 D[3]; list = *(IdList *)D;` (three `lbu`, three `sb`); an `extern IdList D` copies with `lh`/`lbu`.
 Example: src/SLES_539.74/func_0017A620.c
 Solved: func_0017A620 (about 8th form, 2026-12-30, Opus sprint)
+
+## Table indexed from a base id (`addiu $v1,$a0,-0x40` ... `lui; addiu %lo(D); sll $v1,$v1,2; addu; lw`), mine folds the base into the symbol (`addiu $v0,$v0,%lo(D)-0x100`, `sll` on the raw id): subtract into the variable, take the slot's address in a local
+Sign: CLASS structural; `beqz; nop` where the original has the `addiu -0x40` in a `beql` slot. `return D[id - 0x40];` is what I had.
+Fix: `id -= 0x40; slot = &D[id]; return *slot;` (both changed in one try, not tested apart).
+Example: src/SLES_539.74/func_001B37C0.c
+Solved: func_001B37C0 (3rd try, 2026-12-30, Opus sprint)
