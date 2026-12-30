@@ -2505,3 +2505,9 @@ Fix: `static inline s32 HasEntry(Motion *motion, s32 index) { Table *table = &mo
 Setting `table` after the first test instead gives `beql` and is 8 B short.
 Example: src/SLES_539.74/func_001E7640.c
 Solved: func_001E7640 (3rd try, 2026-12-30, Opus sprint)
+
+## `mtc1 $zero,$f0; cvt.w.s $f0,$f0; mfc1` stored to integer fields, mine stores `$zero` directly: a float local set to 0.0f
+Sign: CLASS structural, 12 B short. A literal `field = 0.0f` is folded to integer 0, and so is 0.0f passed to an inline setter.
+Fix: `f32 scale = 0.0f; ... r->x = r->y = scale;` (the local is not folded; the chain converts once).
+Example: src/SLES_539.74/func_001FDAA0.c
+Solved: func_001FDAA0 (3rd try, 2026-12-30, Opus sprint)
