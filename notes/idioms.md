@@ -2573,3 +2573,16 @@ Fix: `if (p != NULL) { if (f(p) == 0) { return; } } else { print; return; } q = 
 is needed too: without it `p->shape` is loaded once per store.
 Example: src/SLES_539.74/func_002D4C90.c
 Solved: func_002D4C90 (3rd form, 2026-12-30, Opus sprint)
+
+## Search loop tested at the top, `slti $at,i,N; beqz $at` and back edge `bnel key,$v0,<top>; addiu i,i,1`, two-way hit block inline, mine `beql +3; b <top>; addiu` (4 B long) or a bottom-tested loop: two plain returns in the hit block
+Sign: CLASS structural, score 27 to 35. The hit block picks one of two values, each sign-extended (`dsll32/dsra32 24`), then `b; nop`
+over the final zero. With that choice in a `static inline` helper or a ternary, no loop form tried (about 15) gives the `bnel` back edge.
+Fix: a plain `for (i = 0; i < N; i++) { if (id == t[i].id) { if (font == 1) { return a; } else { return b; } } } return 0;`.
+Example: src/SLES_539.74/func_002E2FC0.c
+Solved: func_002E2FC0 (about 18th form, 2026-12-30, Opus sprint)
+
+## Field tested, then loaded again for the first call (`beqz $v0; ...; jal; lw $a0,N($s0)`), mine `daddu $a0,$v0,$zero`: no local for the call's converted result
+Sign: score 1, same size, in `f(obj, (f32)a(p->x) / (f32)b(p->y))` with `f32 value = a(p->x);` on its own line.
+Fix: write both calls inside the argument expression. (The field was also typed `void *`; that alone changed nothing.)
+Example: src/SLES_539.74/func_0030B200.c
+Solved: func_0030B200 (3rd form, 2026-12-30, Opus sprint)
