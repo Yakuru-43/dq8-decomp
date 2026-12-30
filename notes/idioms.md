@@ -2610,3 +2610,19 @@ Fix: a `static inline s32` helper with an early `return -1;`, and in the functio
 `if (G != 0) { id = Helper(...); } else { id = -1; } return id;`.
 Example: src/SLES_539.74/func_00372B30.c
 Solved: func_00372B30 (5th form, 2026-12-30, Opus sprint)
+
+## `addu $a2,$v0,$zero` (32-bit `addu`, not `daddu`) copying a call result into an argument: `f() + 1 - 1`
+Sign: a register copy written `addu rd,rs,$zero` where every other copy is `daddu`. It is an `int` addition whose
+constant folded to 0. Here a list has `count() + 1` entries and the code selects the last one.
+Fix: `g(menu, 1, count() + 1 - 1);`, all in one expression. With `count() + 1` in a `static inline` helper the two
+constants stay apart (`addiu 1` ... `addiu -1`, 4 B long).
+Example: src/SHOP/func_00463B20.c
+Solved: func_00463B20 func_00467580 (2nd form, 2026-12-30, Opus sprint)
+
+## Compare constant in `$a0` (`addiu $a0,$zero,4; bnel $s0,$a0,<else>; lw $a0,N($s1)`), mine in `$v0`: the constant is the call's first argument
+Sign: score 2, only the constant's register differs, and the fall-through arm calls with no visible `$a0` set-up. The
+`bnel` slot is nullified on the fall-through path, so its `lw $a0` belongs to the else arm only; `$a0` is still 4 at
+the call. A draft that hoists the load into a local shared by both arms has misread the slot.
+Fix: `if (kind == 4) { f(4, x); } else { g(p->unk20, ...); }`.
+Example: src/MENU/func_00460160.c
+Solved: func_00460160 (1st try, 2026-12-30, Opus sprint)
