@@ -2626,3 +2626,15 @@ the call. A draft that hoists the load into a local shared by both arms has misr
 Fix: `if (kind == 4) { f(4, x); } else { g(p->unk20, ...); }`.
 Example: src/MENU/func_00460160.c
 Solved: func_00460160 (1st try, 2026-12-30, Opus sprint)
+
+## Parameter saved before the first `jal` (`daddu $s1,$a0; jal; sq $s0`), mine saves it in the delay slot as `$s0`: the call result's local has the callee's return type
+Sign: CLASS reorder+register, score 7, only the prologue and first block differ; the parameter and the call result share `$s0` in mine.
+Fix: `s32 obj = f();` for an `s32 f()`, not `u32 obj`. The type of the parameter and of the other locals made no difference.
+Example: src/SHOP/func_0046CD80.c
+Solved: func_0046CD80 (1st form, 2026-12-30, Opus sprint)
+
+## Stack vector `{0, 10, G, H}` filled from globals: H loaded first (`lwc1 $f1,H; sw $zero; lwc1 $f0,G`), mine loads G first with the `lui 0x4120` above it: `w` is assigned first
+Sign: CLASS reorder+register, score 14, with the stores written x, y, z, w. `const` on the globals makes it worse (score 19).
+Fix: `v.w = H; v.x = 0.0f; v.y = 10.0f; v.z = G;`, then copy the vector through its `u128` member.
+Example: src/BATTLE/func_00467C80.c
+Solved: func_00467C80 (3rd form, 2026-12-30, Opus sprint)
