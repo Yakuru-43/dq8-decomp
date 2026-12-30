@@ -2646,3 +2646,10 @@ Fix: `if (n <= o->frame) { o->frame = 0; return 0; } o->frame++; return 2;`. The
 `if (0 >= n) { n = 1; }` gives `slt $at,$zero,n; beql $at`, `n <= 0` gives `blezl`.
 Example: src/BATTLE/func_00481560.c
 Solved: func_00481560 (5th form, 2026-12-30, Opus sprint)
+
+## Second, redundant null test with "speculative" loads in the delay slots: the first load is above the test
+Sign: after `if (p == 0) return`, a second `beqz p,<else>; lw $s2,0x18(p)` / `b <join>; lw $s0,0xC(p)` / `else: $s0 = 0`. A non-likely
+branch runs its delay slot on both paths, so that first load is unconditional. Putting both loads in the `if` gave 156 B or score 10.
+Fix: `entry = p->table; count = p != NULL ? p->count : 0;` (only the value the else arm zeroes is conditional).
+Example: src/SLES_539.74/func_0014CD80.c
+Solved: func_0014CD80 (1st try, 2026-12-30, Opus sprint; 6 earlier attempts had both loads in the `if`)
