@@ -18,13 +18,13 @@ moved into matching C one at a time. Porting that code to PC is the long-term go
 <!-- progress:start -->
 ```
                  code bytes                                     functions
-SLES_539.74      [████░░░░░░░░░░░░░░░░] 21.0%    504/ 2397 KB   [█████████████░░░░░░░]  63.4%  6093/9606 
+SLES_539.74      [████░░░░░░░░░░░░░░░░] 21.1%    507/ 2397 KB   [█████████████░░░░░░░]  63.6%  6109/9606 
 TITLE (overlay)  [█░░░░░░░░░░░░░░░░░░░]  5.3%      1/   19 KB   [█████████░░░░░░░░░░░]  47.2%    17/36   
 SHOP (overlay)   [██████░░░░░░░░░░░░░░] 30.2%     18/   60 KB   [██████████████░░░░░░]  68.9%   233/338  
 MENU (overlay)   [████░░░░░░░░░░░░░░░░] 18.7%     19/  103 KB   [█████████████░░░░░░░]  63.1%   209/331  
 CASINO (overlay) [█░░░░░░░░░░░░░░░░░░░]  6.0%      6/  106 KB   [█████████░░░░░░░░░░░]  46.2%    90/195  
 BATTLE (overlay) [████░░░░░░░░░░░░░░░░] 22.1%     32/  143 KB   [█████████████░░░░░░░]  64.8%   396/611  
-ALL game code    [████░░░░░░░░░░░░░░░░] 20.5%    581/ 2828 KB   [█████████████░░░░░░░]  63.3%  7038/11117
+ALL game code    [████░░░░░░░░░░░░░░░░] 20.6%    583/ 2828 KB   [█████████████░░░░░░░]  63.5%  7054/11117
 ```
 _(refreshed 2026-12-30 by `tools/readme_progress.py`; only files in the repo count -- `src/*/asmfunc/` is generated asm and uncommitted work is not progress; run `tools/progress.py` for the per-region table)_
 <!-- progress:end -->
