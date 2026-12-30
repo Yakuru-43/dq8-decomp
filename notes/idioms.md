@@ -2586,3 +2586,12 @@ Sign: score 1, same size, in `f(obj, (f32)a(p->x) / (f32)b(p->y))` with `f32 val
 Fix: write both calls inside the argument expression. (The field was also typed `void *`; that alone changed nothing.)
 Example: src/SLES_539.74/func_0030B200.c
 Solved: func_0030B200 (3rd form, 2026-12-30, Opus sprint)
+
+## Call args `f(p->a, p->q->c, p->q->b)` loaded in argument order (`lw $a0,a($v0); lw $v0,q($v0); lw $a1; jal; lw $a2`), mine loads `q` first and `a` in the `jal` slot, `p` in `$v1`: every argument from an inline getter into a local, last argument before the middle one
+Sign: CLASS reorder+register, score 8, same size. Plain locals, one reused pointer, an inline wrapper around the call, or
+getters nested in the argument list leave the diff unchanged. A getter local for the first argument alone fixes the
+registers and leaves `$a1`/`$a2` swapped.
+Fix: `first = GetA(p); third = GetB(p); second = GetC(p); f(first, second, third);` with `static inline` getters
+(second before third gives the swap; plain field reads for those two do not match).
+Example: src/SLES_539.74/func_00327480.c
+Solved: func_00327480 (about 10th form, 2026-12-30, Opus sprint)
