@@ -1,6 +1,7 @@
 _gp = 0x3E7270; // absolute:True data area base (gp-relative addressing, see SLES_539.74)
 
 // --- labels kept for calls from decompiled code (tools/keep_funcs.py) ---
+D_003DF4B4 = 0x3DF4B4;
 D_003DF5B4 = 0x3DF5B4;
 D_003DF6EC = 0x3DF6EC;
 D_003DF954 = 0x3DF954;
