@@ -2660,3 +2660,18 @@ tested with `!` gives a second `sltu`, with `== false` an `andi 0xFF; beqz`.
 Fix (.cpp): `static inline bool IsFailed(u32 r) { return !(0 < r); }`, then `r = f(); while (IsFailed(r)) { r = f(); }`.
 Example: src/SLES_539.74/func_00168950.cpp
 Solved: func_00168950 (4th try, 2026-12-30, Opus sprint)
+
+## Stack struct fields stored through their own address (`addiu $v1,$sp,0x48; sw $v0,0($v1)`), others direct (`sw $s1,0x40($sp)`), mine all direct: the addressed fields are set twice
+Sign: CLASS structural, 4 B short per such field. Pointer locals, inline setters, C++ member setters, arrays and unions all fold.
+The compiler drops a repeated store, but the second use of the address keeps the `addiu`.
+Fix: an inline helper sets the defaults, then the caller sets the same fields to the same values. The surviving stores are in the
+helper's order. If the helper stores other values (0), the caller's stores survive and every address gets its own register (score 10).
+Example: src/SLES_539.74/func_0018A270.c
+Solved: func_0018A270 (about 10th form, 2026-12-30, Opus sprint). Not tried, same argument struct: func_0018A6B0
+
+## Local byte list scanned to -1, `addu $v0,$s0,$sp; addiu $v0,$v0,0x4C; lb $v0,0($v0); bgezl; dsll32 $a1,$v0,24`, mine `lb $v0,0x4C($v0)` or no `dsll32`: index twice, second read into an `s32`
+Sign: 4 B short. `while ((id = ids[i]) >= 0)` folds the `addiu`; passing `ids[i]` straight to the `s8` parameter drops the shifts.
+Fix: `for (i = 0; ids[i] >= 0; i++) { id = ids[i]; f(obj, id); }` with `s32 id`. The list is `s8 ids[3] = {0, 1, -1}`, which verify.py
+calls DATA: use `extern s8 D[3]; list = *(IdList *)D;` (three `lbu`, three `sb`); an `extern IdList D` copies with `lh`/`lbu`.
+Example: src/SLES_539.74/func_0017A620.c
+Solved: func_0017A620 (about 8th form, 2026-12-30, Opus sprint)
