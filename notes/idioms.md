@@ -2552,3 +2552,17 @@ the pointer test positive. All tests nested and bare: right size, but the stub s
 Fix: `if (*owner == NULL) { return; } if (f(...) != 0) { copy; if (size >= N) { calls; } }`, nothing after it.
 Example: src/SLES_539.74/func_002AFCE0.c
 Solved: func_002AFCE0 (8th form, 2026-12-30, Opus sprint)
+
+## Two null guards `beqz a,<zero>` / `beql b,$zero,<epi>; v0 = 0`, then `f(a) == f(b)` ending `b <epi>; sltiu $v0,$v0,1`, one `v0 = 0` last; mine `beqz b; nop` or `sltiu; b; ld $ra`: write the compare as an `if`
+Sign: CLASS structural, score 2 with `if (a && b) { return f(a) == f(b); } return 0;`, score 12 with the guards nested. Integer
+types, a ternary and inline helpers don't help.
+Fix: `if (a) { if (b) { if (f(a) == f(b)) { return 1; } return 0; } return 0; } return 0;` (still folded to `xor; sltiu`).
+Example: src/SLES_539.74/func_002CD680.c
+Solved: func_002CD680 (13th form, 2026-12-30, Opus sprint)
+
+## Outer guard's `b <epi>; v0 = 0` laid out between the inline arm (`sw; b <epi>; v0 = 1`) and the cold arm of a later `bnel $v0,$zero`, mine has that zero last: the guard's zero in an `else`, the cold arm after it
+Sign: right size, CLASS reorder+register score 11. First type the tested call result `s32`: a pointer gives `beql` with the arms
+swapped, 4 to 12 B short.
+Fix: `if (p) { if (n == NULL) { return 0; } if (f(p) == 0) { store; return 1; } } else { return 0; } append; return 1;`.
+Example: src/SLES_539.74/func_002D39C0.c
+Solved: func_002D39C0 (6th form, 2026-12-30, Opus sprint)
