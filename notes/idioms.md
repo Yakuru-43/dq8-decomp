@@ -2595,3 +2595,10 @@ Fix: `first = GetA(p); third = GetB(p); second = GetC(p); f(first, second, third
 (second before third gives the swap; plain field reads for those two do not match).
 Example: src/SLES_539.74/func_00327480.c
 Solved: func_00327480 (about 10th form, 2026-12-30, Opus sprint)
+
+## `s16` field `+= *arg`: `lh $v1,0($s1); lh $v0,N($s0); addu $v0,$v0,$v1`, mine has `$v0`/`$v1` swapped: the amount in an `s32` local
+Sign: CLASS reorder+register, score 3, same size, only the two `lh` and the `addu` differ. `p->f += *arg`,
+`p->f = p->f + d` with an `s16 d`, and `*arg + p->f` (score 2) all keep the swap.
+Fix: `s32 delta; delta = *arg; p->f += delta;`. (An `s32` field matches with the plain `+= *arg`, func_0035C100.)
+Example: src/SLES_539.74/func_0035BFE0.c
+Solved: func_0035BFE0 func_0035C070 (4th form, 2026-12-30, Opus sprint)
