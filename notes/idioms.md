@@ -2498,3 +2498,10 @@ Sign: CLASS structural, 8 B short. An inline getter on `&args[1]` folds the addr
 Fix: `arg = &args[1]; if (arg->tag == 0) { v = (f32)arg->value.i; } else { v = arg->value.f; }`, the others in place or by getter.
 Example: src/SLES_539.74/func_001C2290.c (float), src/SLES_539.74/func_001C2A50.c (integer)
 Solved: func_001C2290 (2nd try, 2026-12-30, Opus sprint)
+
+## Inlined check on an embedded struct: `lw $v1,0x18($a3); bnez; addiu $a0,$a3,0x10`, later `lw $v1,0x4($a0)`, mine folds the second load to `0x14($a3)` with a `nop` in the slot: pass the outer pointer, take the member address in a local
+Sign: same size, score 14; the missing `addiu` also moves every loop register down by one. The inline took `&motion->table` as its parameter.
+Fix: `static inline s32 HasEntry(Motion *motion, s32 index) { Table *table = &motion->table; if (table->data == 0) { return 0; } ... }`.
+Setting `table` after the first test instead gives `beql` and is 8 B short.
+Example: src/SLES_539.74/func_001E7640.c
+Solved: func_001E7640 (3rd try, 2026-12-30, Opus sprint)
