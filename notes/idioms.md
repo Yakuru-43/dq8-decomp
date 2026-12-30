@@ -2602,3 +2602,11 @@ Sign: CLASS reorder+register, score 3, same size, only the two `lh` and the `add
 Fix: `s32 delta; delta = *arg; p->f += delta;`. (An `s32` field matches with the plain `+= *arg`, func_0035C100.)
 Example: src/SLES_539.74/func_0035BFE0.c
 Solved: func_0035BFE0 func_0035C070 (4th form, 2026-12-30, Opus sprint)
+
+## Outer guard's `-1` arm laid out last as `b <back>; addiu $v0,$zero,-1`, branching back to the hot path's `b <epi>; ld $ra`, mine falls into `ld $ra`: a result local around an inline helper
+Sign: CLASS structural, score 2, same size, only the last arm differs. The null guards are `beql <hot path end>; addiu $v0,$zero,-1`,
+the same register tested twice (once in the caller, once in the helper). `return Helper(...);` with `return -1;` for the guard falls through.
+Fix: a `static inline s32` helper with an early `return -1;`, and in the function
+`if (G != 0) { id = Helper(...); } else { id = -1; } return id;`.
+Example: src/SLES_539.74/func_00372B30.c
+Solved: func_00372B30 (5th form, 2026-12-30, Opus sprint)
