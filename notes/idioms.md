@@ -2486,3 +2486,15 @@ Fix: `static inline void SetScale(Work *work, u8 enabled, f32 scale) { ... }`, c
 also reordered in the same try, to `if (v == 0) ... else if (count != 2) ... else ...` (cold arms first, inline arm last).
 Example: src/SLES_539.74/func_001C0890.c
 Solved: func_001C0890 (2nd try, 2026-12-29, Opus sprint). Not tried: a `Work *` local in each arm.
+
+## Tail call result returned, ending `jal; ...; b <next insn>; nop; ld $ra`, guard `beql $v0,$zero,<epi>; daddu $v0,$zero,$zero`, mine `bnel $v0,$zero,+3` and no `b`: positive test, `return 0;` last
+Sign: CLASS structural, 4 B short. The guarded value is a plain `s32` and `if (file == 0) { return 0; } return g(file);` is what I had.
+Fix: `if (file != 0) { return g(file); } return 0;`. An earlier guard in the same function that keeps its own `b <epi>; v0 = 0` stays `== 0`.
+Example: src/SLES_539.74/func_001C2650.c
+Solved: func_001C2650 (2nd try, 2026-12-30, Opus sprint)
+
+## Script argument read through its own address (`bnez tag; addiu $v1,$a0,0x8; lwc1 4($v1); b; cvt.s.w`), the other arguments read off `$a0` with `bnel`, mine `bnel` for all: a `ScriptArg *` local for that argument
+Sign: CLASS structural, 8 B short. An inline getter on `&args[1]` folds the address back to `0xC($a0)`.
+Fix: `arg = &args[1]; if (arg->tag == 0) { v = (f32)arg->value.i; } else { v = arg->value.f; }`, the others in place or by getter.
+Example: src/SLES_539.74/func_001C2290.c (float), src/SLES_539.74/func_001C2A50.c (integer)
+Solved: func_001C2290 (2nd try, 2026-12-30, Opus sprint)
