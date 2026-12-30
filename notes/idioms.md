@@ -2638,3 +2638,11 @@ Sign: CLASS reorder+register, score 14, with the stores written x, y, z, w. `con
 Fix: `v.w = H; v.x = 0.0f; v.y = 10.0f; v.z = G;`, then copy the vector through its `u128` member.
 Example: src/BATTLE/func_00467C80.c
 Solved: func_00467C80 (3rd form, 2026-12-30, Opus sprint)
+
+## `slt $at,c,n; bnel $at,$zero,<tail>; addiu $v1,c,1` with the reset arm inline, mine `beql $at,$zero` with the count arm inline: `n <= c`, limit on the left
+Sign: CLASS structural, score 7, same size: a counter below its limit is bumped, else reset, and both arms return. `c < n`, `n > c`,
+`!(c < n)` and `c >= n` all give the `beql`; the `s32` compare local tested with `!` has the right arms but `$v0`/`$v1` swapped (score 7).
+Fix: `if (n <= o->frame) { o->frame = 0; return 0; } o->frame++; return 2;`. The clamp above it is the same trick:
+`if (0 >= n) { n = 1; }` gives `slt $at,$zero,n; beql $at`, `n <= 0` gives `blezl`.
+Example: src/BATTLE/func_00481560.c
+Solved: func_00481560 (5th form, 2026-12-30, Opus sprint)
