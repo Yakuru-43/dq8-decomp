@@ -2702,3 +2702,9 @@ Fix: `u32 value = GetInt(&args[1]);` with the getter still returning `s32`. Movi
 `static inline s32 Run(s32 id, s32 value)` gives the same code.
 Example: src/SLES_539.74/func_001C86E0.c
 Solved: func_001C86E0 (6th form, 2026-12-30, Opus sprint)
+
+## Global loaded into `$s0` before the first `jal` and passed to a later call (`daddu $a1,$s0`), mine loads it into `$a1` just before that call: give the inner call result its own local
+Sign: CLASS structural, 4 B short, score 32. `row = G; ... slots = f(g(h()), row);` sinks the load of `G` past `g` and `h`.
+Fix: split the nested call: `table = g(h()); slots = f(table, row);`. The load then stays where the local is assigned.
+Example: src/SLES_539.74/func_00201D10.c
+Solved: func_00201D10 (2nd try, 2026-12-30, Opus sprint)
