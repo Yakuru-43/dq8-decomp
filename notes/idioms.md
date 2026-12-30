@@ -2511,3 +2511,10 @@ Sign: CLASS structural, 12 B short. A literal `field = 0.0f` is folded to intege
 Fix: `f32 scale = 0.0f; ... r->x = r->y = scale;` (the local is not folded; the chain converts once).
 Example: src/SLES_539.74/func_001FDAA0.c
 Solved: func_001FDAA0 (3rd try, 2026-12-30, Opus sprint)
+
+## Matrix copied into a stack struct through a register (`addiu $a0,$sp,0x30`, `lq N($s0); sq 0/0x10/0x20/0x30($a0)`), mine stores at `0x30($sp)`...: a pointer local for the destination
+Sign: CLASS structural, 4 B short; the row-by-row copy is right but the destination address is folded onto `$sp`.
+An inline `CopyMatrix(&request.matrix, &obj->matrix)` folds it too; a struct assignment gives the countdown loop.
+Fix: `Matrix *matrix = &request.matrix;` (assigned just before the copy), then `matrix->row0 = obj->matrix.row0;` ... with `u128` rows.
+Example: src/SLES_539.74/func_00230C30.c
+Solved: func_00230C30 (3rd try, 2026-12-30, Opus sprint)
