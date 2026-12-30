@@ -2566,3 +2566,10 @@ swapped, 4 to 12 B short.
 Fix: `if (p) { if (n == NULL) { return 0; } if (f(p) == 0) { store; return 1; } } else { return 0; } append; return 1;`.
 Example: src/SLES_539.74/func_002D39C0.c
 Solved: func_002D39C0 (6th form, 2026-12-30, Opus sprint)
+
+## `void`: `beqz p,<print>`, then `bnel $v0,$zero,<stores>; lw` + `b <epi>; ld $ra`, the print arm next (`b <epi>; nop`), the stores last; mine has the stores inline and the print arm cold: both failures return, the stores after the `if`/`else`
+Sign: CLASS structural, 4 B long, score 22, with `if (p) { if (f(p) != 0) { stores; } } else { print; }`.
+Fix: `if (p != NULL) { if (f(p) == 0) { return; } } else { print; return; } q = p->shape; q->x = x; q->y = y;`. The local `q`
+is needed too: without it `p->shape` is loaded once per store.
+Example: src/SLES_539.74/func_002D4C90.c
+Solved: func_002D4C90 (3rd form, 2026-12-30, Opus sprint)
