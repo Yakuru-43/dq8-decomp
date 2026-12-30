@@ -2694,3 +2694,11 @@ Sign: CLASS reorder+register, score 1, only that branch offset differs; the inli
 Fix: `if (id < 4) { object = f(id); } else { entry = g(id); if (entry == NULL) { return 0; } object = entry + 0x90; } if (object == NULL) { return 0; }`.
 Example: src/SLES_539.74/func_001B4670.c
 Solved: func_001B4670 (3rd try, 2026-12-30, Opus sprint)
+
+## Script argument kept across a call and the call's result have `$s0`/`$s1` swapped (`lw $s1,0xC($a0)` ... `daddu $s0,$v0`, mine `$s0`/`$s1`): a `u32` local for the argument
+Sign: CLASS reorder+register, score 7, same size. The declaration order, if/else in place of the getter, and the type of the
+call result (`s32`, `u32`, `void *`) change nothing.
+Fix: `u32 value = GetInt(&args[1]);` with the getter still returning `s32`. Moving the lookup and the calls into a
+`static inline s32 Run(s32 id, s32 value)` gives the same code.
+Example: src/SLES_539.74/func_001C86E0.c
+Solved: func_001C86E0 (6th form, 2026-12-30, Opus sprint)
