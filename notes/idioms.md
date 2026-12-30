@@ -2681,3 +2681,16 @@ Sign: CLASS structural; `beqz; nop` where the original has the `addiu -0x40` in 
 Fix: `id -= 0x40; slot = &D[id]; return *slot;` (both changed in one try, not tested apart).
 Example: src/SLES_539.74/func_001B37C0.c
 Solved: func_001B37C0 (3rd try, 2026-12-30, Opus sprint)
+
+## Float stored to a stack vector from `tag == 0 ? (f32)i : f`, one `swc1` after the join (`b; cvt.s.w; lwc1 4($a0); swc1`), mine a `swc1` in each arm: a float local for the component
+Sign: CLASS structural, score 11, with `vec.v.y = ...` in both arms of the script-argument pointer form (see func_001C2290's entry).
+Fix: `if (arg->type == 0) { y = (f32)arg->value.i; } else { y = arg->value.f; } vec.v.y = y;`. Arguments read off the base pointer with
+`bnel` stay an inline getter. When the vector starts at `&args[1]` and that address sits in `$a1`, keep it in a local: `pos->`, `arg = &pos[1]`, `&pos[2]`.
+Example: src/SLES_539.74/func_001B7500.c, src/SLES_539.74/func_001B9860.c (with `pos`)
+Solved: func_001B7500 (2nd try) func_001B75A0 (1st try) func_001B9860 (3rd try) (2026-12-30, Opus sprint)
+
+## `beql $v0,$zero,<epi>; v0 = 0` on a lookup inside one arm, mine branches to the next null test instead: write the lookup in the caller, not in an inline
+Sign: CLASS reorder+register, score 1, only that branch offset differs; the inline helper has `if (entry == NULL) { return NULL; }`.
+Fix: `if (id < 4) { object = f(id); } else { entry = g(id); if (entry == NULL) { return 0; } object = entry + 0x90; } if (object == NULL) { return 0; }`.
+Example: src/SLES_539.74/func_001B4670.c
+Solved: func_001B4670 (3rd try, 2026-12-30, Opus sprint)
