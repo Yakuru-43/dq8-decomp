@@ -2518,3 +2518,17 @@ An inline `CopyMatrix(&request.matrix, &obj->matrix)` folds it too; a struct ass
 Fix: `Matrix *matrix = &request.matrix;` (assigned just before the copy), then `matrix->row0 = obj->matrix.row0;` ... with `u128` rows.
 Example: src/SLES_539.74/func_00230C30.c
 Solved: func_00230C30 (3rd try, 2026-12-30, Opus sprint)
+
+## `void` function around an inlined handle lookup, `bnel $v1,$zero,<slot test>; daddu $v1,$zero,$zero` and one `b <back>; v1 = 0` stub at the end, mine `bnez` to a third stub and 24 B longer: early `return;` on the null entry
+Sign: CLASS structural, score 29, with `if (entry != NULL) { entry->flags |= flags; }` after the lookup; the wrong guard changes the
+branches of the inlined code far above it. The entry as a `u32` repairs the lookup but not the guard (score 14).
+Fix: `if (entry == NULL) { return; } entry->flags |= flags;`, pointers throughout, lookup as in the func_00270F80 entry.
+Example: src/SLES_539.74/func_00271000.cpp
+Solved: func_00271000 (about 11th form, 2026-12-30, Opus sprint)
+
+## Handle filled through an out pointer, then copied `lwc1 $f0,0x3C($sp); swc1 $f0,0x38($sp); lw $a1,0x38($sp)` before the next call, mine `lw $a1,0x3C($sp)`: an inline helper taking the handle by value
+Sign: CLASS structural; the call result is then read through `beql $v0,$zero; daddu $a0,$zero,$zero; lw $a0,0($v0)`.
+Fix (.cpp): `inline s32 GetValue(void *pool, EntryId id) { s32 *slot = f(pool, id); return slot != NULL ? *slot : 0; }`, the
+`EntryId` union with `u32` bit-field halves.
+Example: src/SLES_539.74/func_0026C0D0.cpp
+Solved: func_0026C0D0 (4th form, 2026-12-30, Opus sprint)
