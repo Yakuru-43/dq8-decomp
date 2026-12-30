@@ -2532,3 +2532,10 @@ Fix (.cpp): `inline s32 GetValue(void *pool, EntryId id) { s32 *slot = f(pool, i
 `EntryId` union with `u32` bit-field halves.
 Example: src/SLES_539.74/func_0026C0D0.cpp
 Solved: func_0026C0D0 (4th form, 2026-12-30, Opus sprint)
+
+## Float clamp to 0..1 passed to a call, `c.lt.s $f0,$f12; bc1tl +3; mov.s $f12,$f0; b +1; nop`, mine `bc1fl +1; mov.s` with 1.0 in `$f1` (4 B short): nested ternary, upper test `>=`
+Sign: CLASS structural, score 17, everything up to the `c.le.s` against 0 right. `if`/`else` chains and early-return helpers put
+the clamped value in `$f0` instead (score 20-23).
+Fix: a second local, `t = s <= 0.0f ? 0.0f : (s >= 1.0f ? 1.0f : s);`. The inner `s < 1.0f ? s : 1.0f` is the 4 B short form.
+Example: src/SLES_539.74/func_0027D360.c
+Solved: func_0027D360 (7th form, 2026-12-30, Opus sprint)
