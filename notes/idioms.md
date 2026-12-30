@@ -2653,3 +2653,10 @@ branch runs its delay slot on both paths, so that first load is unconditional. P
 Fix: `entry = p->table; count = p != NULL ? p->count : 0;` (only the value the else arm zeroes is conditional).
 Example: src/SLES_539.74/func_0014CD80.c
 Solved: func_0014CD80 (1st try, 2026-12-30, Opus sprint; 6 earlier attempts had both loads in the `if`)
+
+## Retry loop entered with `b <test+1>; sltu $v0,$zero,$v0` after a first copy of the call, test `sltu; xori $v0,$v0,0x1; bnez <body>; nop`: call result in a local, tested by an inline `bool`
+Sign: the call is laid out twice (before the loop and in its body). `while (IsFailed(f()))` gives one copy (24 B short); a `bool` local
+tested with `!` gives a second `sltu`, with `== false` an `andi 0xFF; beqz`.
+Fix (.cpp): `static inline bool IsFailed(u32 r) { return !(0 < r); }`, then `r = f(); while (IsFailed(r)) { r = f(); }`.
+Example: src/SLES_539.74/func_00168950.cpp
+Solved: func_00168950 (4th try, 2026-12-30, Opus sprint)
