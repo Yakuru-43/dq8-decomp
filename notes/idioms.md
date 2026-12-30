@@ -2539,3 +2539,16 @@ the clamped value in `$f0` instead (score 20-23).
 Fix: a second local, `t = s <= 0.0f ? 0.0f : (s >= 1.0f ? 1.0f : s);`. The inner `s < 1.0f ? s : 1.0f` is the 4 B short form.
 Example: src/SLES_539.74/func_0027D360.c
 Solved: func_0027D360 (7th form, 2026-12-30, Opus sprint)
+
+## Inlined 0/1 predicate with plain `bnez $v1,+3; nop; b <join>; v1 = 0`, mine `bnel $v1,$zero; lw` (12 B short): the *caller* uses early returns
+Sign: CLASS structural, score 29, with `if (a != 0 && IsReady() && p != NULL) { calls; }`. Rewriting the helper (ternary, result local) doesn't help.
+Fix: keep the helper with its early returns, and write the caller as `if (a == 0) { return; } if (IsReady() == 0) { return; } if (p == NULL) { return; } calls;`.
+Example: src/SLES_539.74/func_002B9130.c
+Solved: func_002B9130 (4th form, 2026-12-30, Opus sprint)
+
+## `void`: `beqz p,<epi>`, then `bnez $v0,+3; nop; b <epi>; ld $ra` on a call result, last block ends `b <back to that b>; nop`: early return on the pointer, the rest nested
+Sign: CLASS structural, 8 B short with early returns for every guard, 8 B long with only the last test positive, 16 B short with
+the pointer test positive. All tests nested and bare: right size, but the stub sits on the pointer test (score 10).
+Fix: `if (*owner == NULL) { return; } if (f(...) != 0) { copy; if (size >= N) { calls; } }`, nothing after it.
+Example: src/SLES_539.74/func_002AFCE0.c
+Solved: func_002AFCE0 (8th form, 2026-12-30, Opus sprint)
