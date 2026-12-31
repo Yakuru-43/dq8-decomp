@@ -2813,3 +2813,13 @@ Fix: `f32 position[4]` for the local and the struct fields, and `inline void Cop
 `CopyVector(position, object->position); CopyVector(entry->position, position);`.
 Example: src/SLES_539.74/func_003579F0.cpp
 Solved: func_003579F0 (6th form or so, 2026-12-31, Opus sprint)
+
+## `beqz a,<cold 0>; lw b; bnel b,$zero,+2; daddiu 1; daddu 0; andi 0xFF; bnel <body>; b <ret>; ld $ra`: an inline `u8` test with three returns, and early returns in the caller
+Sign: an inlined "active and has a handle" test whose 0/1 is built with likely branches, then masked and tested. `return a && b != 0;`
+or `? true : false` gives `sltu`; a caller with nested positive ifs (or `&&`) turns the likely branches into `bnez; nop; b`, and
+its body ends in a `b` back to the return stub (4-8 B long).
+Fix (.cpp): `inline u8 IsPlaying(Effect *e) { if (e->active) { if (e->handle == 0) { return false; } return true; } return false; }`
+(with `s32 handle`; `!= 0` first gives `beql` with the 0 and 1 swapped). In the caller: `if (IsPlaying(e) != 0) { if (f() == 0)
+{ return; } ...; return; }`: the `!= 0` gives the `andi`, the early return the likely branches, the last `return;` drops the `b` back.
+Example: src/SLES_539.74/func_0038A160.cpp
+Solved: func_0038A160 (11th form, 2026-12-31, Opus sprint)
