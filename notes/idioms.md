@@ -2846,3 +2846,12 @@ into a local and stored last: `v->x *= 1.0f / v->w; f32 y = v->y * (1.0f / v->w)
 too, the size is right but `$f3`/`$f4` swap in the `div.s` (score 3).
 Example: src/SLES_539.74/func_0015E7B0.cpp
 Solved: func_0015E7B0 (about 40th form, 2026-12-31, Opus sprint)
+
+## All of a record's fields loaded before the index range test (`bltz idx; lw flags` in the slot), mine the same size with the fields' registers and loads in another order: an inline setter taking the values
+Sign: CLASS reorder+register; a record walk whose arm loads `idx`, `low`, `high` and only then tests `0 <= idx < N` and stores `high | low`
+in a slot. Reading the fields into function-level locals gives the right size, but the loads, the `or` and the walkers' bumps are ordered wrong.
+Fix: one `static inline void SetX(Table *t, s32 index, s32 low, s32 high)` per arm with the range test and stores inside, called with
+`rec->index, rec->low, rec->high`, and typed slot arrays. Keep `if (type == 0) {..} else if (type == 1) {..}`: a `switch` gave `beql`.
+Walkers bumped counter first: `for (...; i++, rec++)`. If the two then swap registers, swap their declarations (here `rec` before `i`).
+Example: src/SLES_539.74/func_0016E080.c
+Solved: func_0016E080 (4th form, 2026-12-31, Opus sprint)
