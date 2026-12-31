@@ -2855,3 +2855,12 @@ Fix: one `static inline void SetX(Table *t, s32 index, s32 low, s32 high)` per a
 Walkers bumped counter first: `for (...; i++, rec++)`. If the two then swap registers, swap their declarations (here `rec` before `i`).
 Example: src/SLES_539.74/func_0016E080.c
 Solved: func_0016E080 (4th form, 2026-12-31, Opus sprint)
+
+## `mtc1 $zero,$f0` before a clear loop that only does `sw $zero`, then `swc1 $f0` to two fields after it, mine `sw $zero` for those too (4 B short): the array members cleared in the loop are floats
+Sign: CLASS structural, score 32. The loop's stores look like integers, so the draft types the arrays `s32`. A `0.0f` local, a chained
+assignment, an inline setter and a zero set inside the loop change nothing while the arrays are `s32`.
+Fix: type the arrays `f32` and store `0.0f` in them; the stores in the loop are still `sw $zero`, and the fields after it get the `swc1`.
+If the two nested counters are then swapped (`$a2`/`$a3`, score 9): `s32 i; s32 j;` in that order, and a separate counter for an
+earlier loop (reusing `i` there keeps the swap).
+Example: src/SLES_539.74/func_001A5C50.c
+Solved: func_001A5C50 (6th round of forms, 2026-12-31, Opus sprint)
