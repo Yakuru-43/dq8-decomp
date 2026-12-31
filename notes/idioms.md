@@ -2727,3 +2727,18 @@ first arm. Assigning it in both arms, in either order, or through an inline with
 Fix: `count = 12; if (page < 4) { slots = small; } else { slots = big; count = 0x18C; }`.
 Example: src/SLES_539.74/func_00243440.c
 Solved: func_00243440 (6th form, 2026-12-31, Opus sprint)
+
+## Variadic function: `sd $a2..$t3` to the frame top, then `addiu $v1,$zero,K; slti $v0,$v1,8; bnel; ...; subu; sll 3`: the EE GCC `va_start` macro
+Sign: K is the number of named parameters; the unfolded `K < 8` test comes from `__builtin_args_info(2)`. The list then starts at
+`frame end - (8 - K) * 8` and steps by 8 per argument (`lw $v1,-0x8($a3)`).
+Fix: there is no stdarg.h, so define the macros in the file: `va_list` is `char *`, `va_start(ap, last)` is
+`(ap) = (char *)__builtin_next_arg(last) - (__builtin_args_info(2) >= 8 ? 0 : (8 - __builtin_args_info(2)) * 8)`,
+`va_arg(ap, type)` is `*(type *)(void *)(((ap) += 8) - 8)`. Written `< 8 ? ... : 0` it is 4 B short (`slti $at; beql $at`).
+Example: src/SLES_539.74/func_0024E8B0.c
+Solved: func_0024E8B0 (2nd try, 2026-12-31, Opus sprint)
+
+## Inlined search's `return 0` block (`b <back>; daddu $a1,$zero,$zero`) after the other arm's call (`jal; b <epi>; nop`), mine before it: early return on the call arm
+Sign: CLASS structural, 8 B short, score 13. `if (f() <= 0) { search } return g(key);`, with or without `else`, puts the call arm last.
+Fix: `if (f() > 0) { return g(key); } entry = FindEntry(key); return entry != 0 ? entry->value : 0;`.
+Example: src/SLES_539.74/func_0024CFA0.c
+Solved: func_0024CFA0 (3rd try, 2026-12-31, Opus sprint)
