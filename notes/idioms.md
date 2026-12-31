@@ -2720,3 +2720,10 @@ Sign: CLASS reorder+register, score 1. A local copy (`s32 idx = arg1;`) or an in
 Fix: `if (value < 0) { value = 9; } if (value > 9) { value = 0; }` on the parameter, no local; `> 9`, not `>= 10` (score 17).
 Example: src/SLES_539.74/func_00222CB0.c
 Solved: func_00222CB0 (1st try from the note, 2026-12-31, Opus sprint)
+
+## If/else setting two locals, `beqz $at,<else>; addiu $a2,$zero,12` with the else arm overwriting `$a2`, mine `beql $at,$zero,<else>` with the constant later in the first arm: set the default before the `if`
+Sign: CLASS structural, same size, score 24-25. The constant in the plain `beqz` slot comes from above the branch, not from the
+first arm. Assigning it in both arms, in either order, or through an inline with an out pointer all give the `beql`.
+Fix: `count = 12; if (page < 4) { slots = small; } else { slots = big; count = 0x18C; }`.
+Example: src/SLES_539.74/func_00243440.c
+Solved: func_00243440 (6th form, 2026-12-31, Opus sprint)
