@@ -2749,3 +2749,10 @@ parameter keeps the `beqz` but folds each field access back to `%lo(D)`.
 Fix: in the function itself, after the first guard: `work = &D; if (owner == 0 || work == NULL) { return; }`.
 Example: src/SLES_539.74/func_00263860.c
 Solved: func_00263860 (2026-12-31, Opus sprint)
+
+## Inline float abs `c.lt.s x,zero; bc1f +2; nop; neg.s x,x`, the value and the zero in each other's register (`$f1`/`$f2`) through the whole block: a ternary
+Sign: CLASS reorder+register, score 8, same size, with `if (x < 0.0f) { x = -x; }`. Declaration order, a local for the other
+operands, and an inline `Abs` helper holding that same `if` change nothing; `0.0f > x` is worse (score 9).
+Fix: `x = x < 0.0f ? -x : x;`: same instructions, the registers come out right.
+Example: src/SLES_539.74/func_00282660.c
+Solved: func_00282660 (5th round, 2026-12-31, Opus sprint)
