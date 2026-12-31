@@ -2796,3 +2796,12 @@ in a row are `if (p != NULL) { if (f(p) != 3) { return 0; } } else { return 0; }
 `if (f() != 0) { if (g() != 0) { h(); } }` nested (all nested is 16 B short, all early returns 8 B short).
 Example: src/SLES_539.74/func_002C27E0.c, src/SLES_539.74/func_002C8E20.c
 Solved: func_002C27E0 (6th form), func_002C8E20 (9th form) (2026-12-31, Opus sprint)
+
+## `return g(f(x), ...)` arm ends `b <epi+1>; ld $ra` with the last `-1` falling into `ld $ra`, mine `b <epi>; nop` (score 2): the inner call result in a local, no inline helper
+Sign: CLASS structural, same size, only that `b` and its delay slot differ. The guards are `beql <epi>; addiu $v0,$zero,-1`. With `f(x)`
+nested in the argument list, an inline helper, a result local, a ternary or integer types all keep the `nop`.
+Fix: `node = f(x); return g(target, node, ...);` written in the function itself, each guard with its own `return -1;` (either
+polarity for the last one). The same local inside a `static inline` puts the last `-1` cold with a `b` back (4 B long, score 12):
+that is the func_00324990 layout.
+Example: src/SLES_539.74/func_00324790.c
+Solved: func_00324790 (about 20 forms, 2026-12-31, Opus sprint). Not tried: func_003248F0 has the same tail.
