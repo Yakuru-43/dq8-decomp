@@ -2742,3 +2742,10 @@ Sign: CLASS structural, 8 B short, score 13. `if (f() <= 0) { search } return g(
 Fix: `if (f() > 0) { return g(key); } entry = FindEntry(key); return entry != 0 ? entry->value : 0;`.
 Example: src/SLES_539.74/func_0024CFA0.c
 Solved: func_0024CFA0 (3rd try, 2026-12-31, Opus sprint)
+
+## Global's address in `$s0`, null-tested (`lui/addiu $s0; beqz $s0`) and used for every field, mine redoes `lui` per access: a local pointer, no inline helper
+Sign: CLASS structural, frame 0x20 where the original is 0x30. Passing `&D` to an inline helper that tests its
+parameter keeps the `beqz` but folds each field access back to `%lo(D)`.
+Fix: in the function itself, after the first guard: `work = &D; if (owner == 0 || work == NULL) { return; }`.
+Example: src/SLES_539.74/func_00263860.c
+Solved: func_00263860 (2026-12-31, Opus sprint)
