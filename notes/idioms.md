@@ -2610,3 +2610,113 @@ Fix: a `static inline s32` helper with an early `return -1;`, and in the functio
 `if (G != 0) { id = Helper(...); } else { id = -1; } return id;`.
 Example: src/SLES_539.74/func_00372B30.c
 Solved: func_00372B30 (5th form, 2026-12-30, Opus sprint)
+
+## `addu $a2,$v0,$zero` (32-bit `addu`, not `daddu`) copying a call result into an argument: `f() + 1 - 1`
+Sign: a register copy written `addu rd,rs,$zero` where every other copy is `daddu`. It is an `int` addition whose
+constant folded to 0. Here a list has `count() + 1` entries and the code selects the last one.
+Fix: `g(menu, 1, count() + 1 - 1);`, all in one expression. With `count() + 1` in a `static inline` helper the two
+constants stay apart (`addiu 1` ... `addiu -1`, 4 B long).
+Example: src/SHOP/func_00463B20.c
+Solved: func_00463B20 func_00467580 (2nd form, 2026-12-30, Opus sprint)
+
+## Compare constant in `$a0` (`addiu $a0,$zero,4; bnel $s0,$a0,<else>; lw $a0,N($s1)`), mine in `$v0`: the constant is the call's first argument
+Sign: score 2, only the constant's register differs, and the fall-through arm calls with no visible `$a0` set-up. The
+`bnel` slot is nullified on the fall-through path, so its `lw $a0` belongs to the else arm only; `$a0` is still 4 at
+the call. A draft that hoists the load into a local shared by both arms has misread the slot.
+Fix: `if (kind == 4) { f(4, x); } else { g(p->unk20, ...); }`.
+Example: src/MENU/func_00460160.c
+Solved: func_00460160 (1st try, 2026-12-30, Opus sprint)
+
+## Parameter saved before the first `jal` (`daddu $s1,$a0; jal; sq $s0`), mine saves it in the delay slot as `$s0`: the call result's local has the callee's return type
+Sign: CLASS reorder+register, score 7, only the prologue and first block differ; the parameter and the call result share `$s0` in mine.
+Fix: `s32 obj = f();` for an `s32 f()`, not `u32 obj`. The type of the parameter and of the other locals made no difference.
+Example: src/SHOP/func_0046CD80.c
+Solved: func_0046CD80 (1st form, 2026-12-30, Opus sprint)
+
+## Stack vector `{0, 10, G, H}` filled from globals: H loaded first (`lwc1 $f1,H; sw $zero; lwc1 $f0,G`), mine loads G first with the `lui 0x4120` above it: `w` is assigned first
+Sign: CLASS reorder+register, score 14, with the stores written x, y, z, w. `const` on the globals makes it worse (score 19).
+Fix: `v.w = H; v.x = 0.0f; v.y = 10.0f; v.z = G;`, then copy the vector through its `u128` member.
+Example: src/BATTLE/func_00467C80.c
+Solved: func_00467C80 (3rd form, 2026-12-30, Opus sprint)
+
+## `slt $at,c,n; bnel $at,$zero,<tail>; addiu $v1,c,1` with the reset arm inline, mine `beql $at,$zero` with the count arm inline: `n <= c`, limit on the left
+Sign: CLASS structural, score 7, same size: a counter below its limit is bumped, else reset, and both arms return. `c < n`, `n > c`,
+`!(c < n)` and `c >= n` all give the `beql`; the `s32` compare local tested with `!` has the right arms but `$v0`/`$v1` swapped (score 7).
+Fix: `if (n <= o->frame) { o->frame = 0; return 0; } o->frame++; return 2;`. The clamp above it is the same trick:
+`if (0 >= n) { n = 1; }` gives `slt $at,$zero,n; beql $at`, `n <= 0` gives `blezl`.
+Example: src/BATTLE/func_00481560.c
+Solved: func_00481560 (5th form, 2026-12-30, Opus sprint)
+
+## Second, redundant null test with "speculative" loads in the delay slots: the first load is above the test
+Sign: after `if (p == 0) return`, a second `beqz p,<else>; lw $s2,0x18(p)` / `b <join>; lw $s0,0xC(p)` / `else: $s0 = 0`. A non-likely
+branch runs its delay slot on both paths, so that first load is unconditional. Putting both loads in the `if` gave 156 B or score 10.
+Fix: `entry = p->table; count = p != NULL ? p->count : 0;` (only the value the else arm zeroes is conditional).
+Example: src/SLES_539.74/func_0014CD80.c
+Solved: func_0014CD80 (1st try, 2026-12-30, Opus sprint; 6 earlier attempts had both loads in the `if`)
+
+## Retry loop entered with `b <test+1>; sltu $v0,$zero,$v0` after a first copy of the call, test `sltu; xori $v0,$v0,0x1; bnez <body>; nop`: call result in a local, tested by an inline `bool`
+Sign: the call is laid out twice (before the loop and in its body). `while (IsFailed(f()))` gives one copy (24 B short); a `bool` local
+tested with `!` gives a second `sltu`, with `== false` an `andi 0xFF; beqz`.
+Fix (.cpp): `static inline bool IsFailed(u32 r) { return !(0 < r); }`, then `r = f(); while (IsFailed(r)) { r = f(); }`.
+Example: src/SLES_539.74/func_00168950.cpp
+Solved: func_00168950 (4th try, 2026-12-30, Opus sprint)
+
+## Stack struct fields stored through their own address (`addiu $v1,$sp,0x48; sw $v0,0($v1)`), others direct (`sw $s1,0x40($sp)`), mine all direct: the addressed fields are set twice
+Sign: CLASS structural, 4 B short per such field. Pointer locals, inline setters, C++ member setters, arrays and unions all fold.
+The compiler drops a repeated store, but the second use of the address keeps the `addiu`.
+Fix: an inline helper sets the defaults, then the caller sets the same fields to the same values. The surviving stores are in the
+helper's order. If the helper stores other values (0), the caller's stores survive and every address gets its own register (score 10).
+Example: src/SLES_539.74/func_0018A270.c
+Solved: func_0018A270 (about 10th form, 2026-12-30, Opus sprint). Not tried, same argument struct: func_0018A6B0
+
+## Local byte list scanned to -1, `addu $v0,$s0,$sp; addiu $v0,$v0,0x4C; lb $v0,0($v0); bgezl; dsll32 $a1,$v0,24`, mine `lb $v0,0x4C($v0)` or no `dsll32`: index twice, second read into an `s32`
+Sign: 4 B short. `while ((id = ids[i]) >= 0)` folds the `addiu`; passing `ids[i]` straight to the `s8` parameter drops the shifts.
+Fix: `for (i = 0; ids[i] >= 0; i++) { id = ids[i]; f(obj, id); }` with `s32 id`. The list is `s8 ids[3] = {0, 1, -1}`, which verify.py
+calls DATA: use `extern s8 D[3]; list = *(IdList *)D;` (three `lbu`, three `sb`); an `extern IdList D` copies with `lh`/`lbu`.
+Example: src/SLES_539.74/func_0017A620.c
+Solved: func_0017A620 (about 8th form, 2026-12-30, Opus sprint)
+
+## Table indexed from a base id (`addiu $v1,$a0,-0x40` ... `lui; addiu %lo(D); sll $v1,$v1,2; addu; lw`), mine folds the base into the symbol (`addiu $v0,$v0,%lo(D)-0x100`, `sll` on the raw id): subtract into the variable, take the slot's address in a local
+Sign: CLASS structural; `beqz; nop` where the original has the `addiu -0x40` in a `beql` slot. `return D[id - 0x40];` is what I had.
+Fix: `id -= 0x40; slot = &D[id]; return *slot;` (both changed in one try, not tested apart).
+Example: src/SLES_539.74/func_001B37C0.c
+Solved: func_001B37C0 (3rd try, 2026-12-30, Opus sprint)
+
+## Float stored to a stack vector from `tag == 0 ? (f32)i : f`, one `swc1` after the join (`b; cvt.s.w; lwc1 4($a0); swc1`), mine a `swc1` in each arm: a float local for the component
+Sign: CLASS structural, score 11, with `vec.v.y = ...` in both arms of the script-argument pointer form (see func_001C2290's entry).
+Fix: `if (arg->type == 0) { y = (f32)arg->value.i; } else { y = arg->value.f; } vec.v.y = y;`. Arguments read off the base pointer with
+`bnel` stay an inline getter. When the vector starts at `&args[1]` and that address sits in `$a1`, keep it in a local: `pos->`, `arg = &pos[1]`, `&pos[2]`.
+Example: src/SLES_539.74/func_001B7500.c, src/SLES_539.74/func_001B9860.c (with `pos`)
+Solved: func_001B7500 (2nd try) func_001B75A0 (1st try) func_001B9860 (3rd try) (2026-12-30, Opus sprint)
+
+## `beql $v0,$zero,<epi>; v0 = 0` on a lookup inside one arm, mine branches to the next null test instead: write the lookup in the caller, not in an inline
+Sign: CLASS reorder+register, score 1, only that branch offset differs; the inline helper has `if (entry == NULL) { return NULL; }`.
+Fix: `if (id < 4) { object = f(id); } else { entry = g(id); if (entry == NULL) { return 0; } object = entry + 0x90; } if (object == NULL) { return 0; }`.
+Example: src/SLES_539.74/func_001B4670.c
+Solved: func_001B4670 (3rd try, 2026-12-30, Opus sprint)
+
+## Script argument kept across a call and the call's result have `$s0`/`$s1` swapped (`lw $s1,0xC($a0)` ... `daddu $s0,$v0`, mine `$s0`/`$s1`): a `u32` local for the argument
+Sign: CLASS reorder+register, score 7, same size. The declaration order, if/else in place of the getter, and the type of the
+call result (`s32`, `u32`, `void *`) change nothing.
+Fix: `u32 value = GetInt(&args[1]);` with the getter still returning `s32`. Moving the lookup and the calls into a
+`static inline s32 Run(s32 id, s32 value)` gives the same code.
+Example: src/SLES_539.74/func_001C86E0.c
+Solved: func_001C86E0 (6th form, 2026-12-30, Opus sprint)
+
+## Global loaded into `$s0` before the first `jal` and passed to a later call (`daddu $a1,$s0`), mine loads it into `$a1` just before that call: give the inner call result its own local
+Sign: CLASS structural, 4 B short, score 32. `row = G; ... slots = f(g(h()), row);` sinks the load of `G` past `g` and `h`.
+Fix: split the nested call: `table = g(h()); slots = f(table, row);`. The load then stays where the local is assigned.
+Example: src/SLES_539.74/func_00201D10.c
+Solved: func_00201D10 (2nd try, 2026-12-30, Opus sprint)
+
+## Local table copied by a byte-pair loop (`lb; lb 1; sb; sb 1`, count = size / 2), mine an `lq`/`sq` loop: declare the source as a char array, cast it to the struct
+Sign: CLASS structural, 4 B short; `extern const NameTable D; table = D;` copies with `lq`.
+Fix: `extern const char D[4][16]; table = *(NameTable *)D;` with `NameTable` a struct around `char names[4][16]`.
+Example: src/SLES_539.74/func_0022BDD0.c
+Solved: func_0022BDD0 (2nd try, 2026-12-31, Opus sprint)
+
+## Clamp of a parameter tests the saved copy (`daddu $s2,$a1; bltz $s2`), mine tests `$a1`: assign to the parameter itself
+Sign: CLASS reorder+register, score 1. A local copy (`s32 idx = arg1;`) or an inline clamp helper both give `bltz $a1`.
+Fix: `if (value < 0) { value = 9; } if (value > 9) { value = 0; }` on the parameter, no local; `> 9`, not `>= 10` (score 17).
+Example: src/SLES_539.74/func_00222CB0.c
+Solved: func_00222CB0 (1st try from the note, 2026-12-31, Opus sprint)
