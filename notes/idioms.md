@@ -2749,3 +2749,50 @@ parameter keeps the `beqz` but folds each field access back to `%lo(D)`.
 Fix: in the function itself, after the first guard: `work = &D; if (owner == 0 || work == NULL) { return; }`.
 Example: src/SLES_539.74/func_00263860.c
 Solved: func_00263860 (2026-12-31, Opus sprint)
+
+## Inline float abs `c.lt.s x,zero; bc1f +2; nop; neg.s x,x`, the value and the zero in each other's register (`$f1`/`$f2`) through the whole block: a ternary
+Sign: CLASS reorder+register, score 8, same size, with `if (x < 0.0f) { x = -x; }`. Declaration order, a local for the other
+operands, and an inline `Abs` helper holding that same `if` change nothing; `0.0f > x` is worse (score 9).
+Fix: `x = x < 0.0f ? -x : x;`: same instructions, the registers come out right.
+Example: src/SLES_539.74/func_00282660.c
+Solved: func_00282660 (5th round, 2026-12-31, Opus sprint)
+
+## One guarded store `bnel $v0,$zero,<next insn>; sw $s1,N($s0)` on a pointer field just stored and reloaded, mine `beqz $v0,+2; nop; sw` (4 B long): a bare `if (p)`
+Sign: CLASS structural, score 26, everything before the test right, with `if (m->items != NULL) { m->count = n; }`.
+Fix: `if (m->items) { m->count = n; }`.
+Example: src/SLES_539.74/func_0028B740.c
+Solved: func_0028B740 (3rd form, 2026-12-31, Opus sprint)
+
+## List search calling `f(obj, key)`, the hit stores its result to the stack and hops (`b; sw $v0,0x4C($sp)` / `b; nop` / `b; nop`), mine keeps it in an `$sX` with no store (8 B short): an out pointer tested bare in the inline search
+Sign: CLASS structural, score 38, one saved register too many, with a plain `*index = found; return obj;` in the helper.
+Fix (.c is enough): `static inline void *Find(owner, key, s32 *index)` with `if (index) { *index = found; } return obj;`, called with `&index`.
+Example: src/SLES_539.74/func_00286A90.c
+Solved: func_00286A90 (2nd form, 2026-12-31, Opus sprint)
+
+## Last mode test `bnel $v1,$v0(2),<epi>; v0 = 0` over `b <epi>; v0 = 0`, mine `beql` (one word differs): a dead test inside a positive `if (mode == 2)`
+Sign: CLASS structural, score 1. Every mode but one returns 0, tests in the order 1, 3, 2. A `switch` in any order gives `beql`
+for the last test, or drops it.
+Fix: plain `if`s, the last one positive with a test whose outcomes both return 0 (the load is removed, see the range check entry
+for func_001AC0F0): `if (mode == 1) { ...; return 1; } if (mode == 3) { return 0; } if (mode == 2) { if (sub->state != 0) { return 0; }
+return 0; } return 0;`. The same dead test after `if (mode != 2) { return 0; }`, or in `case 2:`, still gives `beql`.
+The field tested can't be known from the asm: say so in a comment.
+Example: src/SLES_539.74/func_0029B100.c
+Solved: func_0029B100 (9th form of the session, 2026-12-31, Opus sprint)
+
+## Search loop, three hoisted loads rotated (`count $a3, offsets $a2, items $a0`, mine `$a0`/`$a3`/`$a2`): a `count` local assigned before the bases
+Sign: register-only, 6 words, load order already right. The registers follow the order of the assignments, not of the
+declarations: `i < file->count`, or `count = file->count;` after the two bases, both give the rotation.
+Fix: `count = file->count; offsets = ...; items = ...;` then the loop. (The opposite fix, no `count` local, is the
+func_002B0AC0 entry: try both.)
+Example: src/SLES_539.74/func_002B02C0.c
+Solved: func_002B02C0 (5th form, 2026-12-31, Opus sprint)
+
+## Null guard `beqz p,<own return stub or epi>` with the next call inline, mine `bnez p,+3; nop; b <epi>` (stub first): the tested value is a pointer
+Sign: same size, score 8 to 10, the guard's return stub sits right after the test instead of after the next block. With an
+`s32` parameter or call result, `if`/`else`, a bare test and a `switch` all keep the stub first.
+Fix: type it `char *` (parameter, or the callee's return type) and test it against `NULL`. Two stubs `b <epi>; daddu $v0,$zero,$zero`
+in a row are `if (p != NULL) { if (f(p) != 3) { return 0; } } else { return 0; }`. In a `void` function whose second guard is
+`bnez $v0,+3; nop; b <epi>; ld $ra` and whose last call ends `b <back to that b>; nop`: `if (p == NULL) { return; }`, then
+`if (f() != 0) { if (g() != 0) { h(); } }` nested (all nested is 16 B short, all early returns 8 B short).
+Example: src/SLES_539.74/func_002C27E0.c, src/SLES_539.74/func_002C8E20.c
+Solved: func_002C27E0 (6th form), func_002C8E20 (9th form) (2026-12-31, Opus sprint)
