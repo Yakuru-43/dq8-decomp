@@ -101,6 +101,18 @@ def main():
         missing_data = sorted({int(m.group(1), 16) for n in needed for m in [DATA.fullmatch(n)] if m})
         missing_short = sorted({(int(m.group(1), 16), n) for n in needed for m in [SHORT.fullmatch(n)] if m
                                 if binary != "SLES_539.74"})
+        # An address that already has a name (a label, or splat's) gets no second one: splat
+        # refuses duplicate symbols (BATTLE D_421A0C next to D_00421A0C, 2026-12-27). The C
+        # file must use the existing name (tools/lint_contrived.py padded-xref says which).
+        named = {}
+        for f in [ROOT / "config" / f"symbol_addrs_{binary}.txt"] + \
+                 [ROOT / "linker" / f"{binary}_undefined_{k}_auto.txt" for k in ("funcs", "syms")]:
+            if f.exists():
+                for n, a in re.findall(r"^(\w+) = (0x[0-9A-Fa-f]+);", f.read_text(), re.M):
+                    named.setdefault(int(a, 16), n)
+        for x, n in [t for t in missing_short if t[0] in named and named[t[0]] != t[1]]:
+            print(f"{binary}: {n} not added: 0x{x:X} is already {named[x]}; use that name")
+            missing_short.remove((x, n))
         if not missing and not missing_data and not missing_short:
             continue
         if missing:
