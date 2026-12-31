@@ -2831,3 +2831,9 @@ Fix: `typedef struct { s8 text; s8 value; } Choice;`, a local struct holding `Ch
 `.value` with no index local. Copy it from `extern s8 D[4]` through a cast: an `extern ChoiceTable D` is 24 B short.
 Example: src/SHOP/func_0046C980.c
 Solved: func_0046C980 (3rd form, 2026-12-31, Opus sprint)
+
+## `lh $v1,limit; lw $v0,count; slt $at,$v0,$v1; beql $at,$zero`, mine loads `count` first (same size, both registers swapped): write the limit on the left
+Sign: CLASS reorder+register, score 3, only the two loads of a field-against-field compare and its `slt` differ.
+Fix: the left operand is loaded first, so turn the test around: `if (t->limit <= t->count)` instead of `if (t->count >= t->limit)`.
+Example: src/BATTLE/func_00477B00.c
+Solved: func_00477B00 (2nd try, 2026-12-31, Opus sprint)
