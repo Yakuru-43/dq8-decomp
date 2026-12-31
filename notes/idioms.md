@@ -2708,3 +2708,15 @@ Sign: CLASS structural, 4 B short, score 32. `row = G; ... slots = f(g(h()), row
 Fix: split the nested call: `table = g(h()); slots = f(table, row);`. The load then stays where the local is assigned.
 Example: src/SLES_539.74/func_00201D10.c
 Solved: func_00201D10 (2nd try, 2026-12-30, Opus sprint)
+
+## Local table copied by a byte-pair loop (`lb; lb 1; sb; sb 1`, count = size / 2), mine an `lq`/`sq` loop: declare the source as a char array, cast it to the struct
+Sign: CLASS structural, 4 B short; `extern const NameTable D; table = D;` copies with `lq`.
+Fix: `extern const char D[4][16]; table = *(NameTable *)D;` with `NameTable` a struct around `char names[4][16]`.
+Example: src/SLES_539.74/func_0022BDD0.c
+Solved: func_0022BDD0 (2nd try, 2026-12-31, Opus sprint)
+
+## Clamp of a parameter tests the saved copy (`daddu $s2,$a1; bltz $s2`), mine tests `$a1`: assign to the parameter itself
+Sign: CLASS reorder+register, score 1. A local copy (`s32 idx = arg1;`) or an inline clamp helper both give `bltz $a1`.
+Fix: `if (value < 0) { value = 9; } if (value > 9) { value = 0; }` on the parameter, no local; `> 9`, not `>= 10` (score 17).
+Example: src/SLES_539.74/func_00222CB0.c
+Solved: func_00222CB0 (1st try from the note, 2026-12-31, Opus sprint)
