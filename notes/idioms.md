@@ -2778,3 +2778,11 @@ return 0; } return 0;`. The same dead test after `if (mode != 2) { return 0; }`,
 The field tested can't be known from the asm: say so in a comment.
 Example: src/SLES_539.74/func_0029B100.c
 Solved: func_0029B100 (9th form of the session, 2026-12-31, Opus sprint)
+
+## Search loop, three hoisted loads rotated (`count $a3, offsets $a2, items $a0`, mine `$a0`/`$a3`/`$a2`): a `count` local assigned before the bases
+Sign: register-only, 6 words, load order already right. The registers follow the order of the assignments, not of the
+declarations: `i < file->count`, or `count = file->count;` after the two bases, both give the rotation.
+Fix: `count = file->count; offsets = ...; items = ...;` then the loop. (The opposite fix, no `count` local, is the
+func_002B0AC0 entry: try both.)
+Example: src/SLES_539.74/func_002B02C0.c
+Solved: func_002B02C0 (5th form, 2026-12-31, Opus sprint)
