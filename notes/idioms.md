@@ -2756,3 +2756,15 @@ operands, and an inline `Abs` helper holding that same `if` change nothing; `0.0
 Fix: `x = x < 0.0f ? -x : x;`: same instructions, the registers come out right.
 Example: src/SLES_539.74/func_00282660.c
 Solved: func_00282660 (5th round, 2026-12-31, Opus sprint)
+
+## One guarded store `bnel $v0,$zero,<next insn>; sw $s1,N($s0)` on a pointer field just stored and reloaded, mine `beqz $v0,+2; nop; sw` (4 B long): a bare `if (p)`
+Sign: CLASS structural, score 26, everything before the test right, with `if (m->items != NULL) { m->count = n; }`.
+Fix: `if (m->items) { m->count = n; }`.
+Example: src/SLES_539.74/func_0028B740.c
+Solved: func_0028B740 (3rd form, 2026-12-31, Opus sprint)
+
+## List search calling `f(obj, key)`, the hit stores its result to the stack and hops (`b; sw $v0,0x4C($sp)` / `b; nop` / `b; nop`), mine keeps it in an `$sX` with no store (8 B short): an out pointer tested bare in the inline search
+Sign: CLASS structural, score 38, one saved register too many, with a plain `*index = found; return obj;` in the helper.
+Fix (.c is enough): `static inline void *Find(owner, key, s32 *index)` with `if (index) { *index = found; } return obj;`, called with `&index`.
+Example: src/SLES_539.74/func_00286A90.c
+Solved: func_00286A90 (2nd form, 2026-12-31, Opus sprint)
