@@ -2805,3 +2805,11 @@ polarity for the last one). The same local inside a `static inline` puts the las
 that is the func_00324990 layout.
 Example: src/SLES_539.74/func_00324790.c
 Solved: func_00324790 (about 20 forms, 2026-12-31, Opus sprint). Not tried: func_003248F0 has the same tail.
+
+## Vector copied with `lq; sq N($sM); sq M($sp)`, the stack copy never read, mine has no stack store and a frame 0x10 smaller: a local `f32[4]` copied through `u128 *`
+Sign: CLASS structural, 4 B short, score 11. With the local as a `u128` union or struct (plain, filled through a pointer, or
+as the by-value return of an `operator=`), CW removes the dead copy.
+Fix: `f32 position[4]` for the local and the struct fields, and `inline void CopyVector(f32 *dst, f32 *src) { *(u128 *)dst = *(u128 *)src; }`:
+`CopyVector(position, object->position); CopyVector(entry->position, position);`.
+Example: src/SLES_539.74/func_003579F0.cpp
+Solved: func_003579F0 (6th form or so, 2026-12-31, Opus sprint)
