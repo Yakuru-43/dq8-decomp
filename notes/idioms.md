@@ -2768,3 +2768,13 @@ Sign: CLASS structural, score 38, one saved register too many, with a plain `*in
 Fix (.c is enough): `static inline void *Find(owner, key, s32 *index)` with `if (index) { *index = found; } return obj;`, called with `&index`.
 Example: src/SLES_539.74/func_00286A90.c
 Solved: func_00286A90 (2nd form, 2026-12-31, Opus sprint)
+
+## Last mode test `bnel $v1,$v0(2),<epi>; v0 = 0` over `b <epi>; v0 = 0`, mine `beql` (one word differs): a dead test inside a positive `if (mode == 2)`
+Sign: CLASS structural, score 1. Every mode but one returns 0, tests in the order 1, 3, 2. A `switch` in any order gives `beql`
+for the last test, or drops it.
+Fix: plain `if`s, the last one positive with a test whose outcomes both return 0 (the load is removed, see the range check entry
+for func_001AC0F0): `if (mode == 1) { ...; return 1; } if (mode == 3) { return 0; } if (mode == 2) { if (sub->state != 0) { return 0; }
+return 0; } return 0;`. The same dead test after `if (mode != 2) { return 0; }`, or in `case 2:`, still gives `beql`.
+The field tested can't be known from the asm: say so in a comment.
+Example: src/SLES_539.74/func_0029B100.c
+Solved: func_0029B100 (9th form of the session, 2026-12-31, Opus sprint)
