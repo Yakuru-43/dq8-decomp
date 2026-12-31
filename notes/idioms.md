@@ -2786,3 +2786,13 @@ Fix: `count = file->count; offsets = ...; items = ...;` then the loop. (The oppo
 func_002B0AC0 entry: try both.)
 Example: src/SLES_539.74/func_002B02C0.c
 Solved: func_002B02C0 (5th form, 2026-12-31, Opus sprint)
+
+## Null guard `beqz p,<own return stub or epi>` with the next call inline, mine `bnez p,+3; nop; b <epi>` (stub first): the tested value is a pointer
+Sign: same size, score 8 to 10, the guard's return stub sits right after the test instead of after the next block. With an
+`s32` parameter or call result, `if`/`else`, a bare test and a `switch` all keep the stub first.
+Fix: type it `char *` (parameter, or the callee's return type) and test it against `NULL`. Two stubs `b <epi>; daddu $v0,$zero,$zero`
+in a row are `if (p != NULL) { if (f(p) != 3) { return 0; } } else { return 0; }`. In a `void` function whose second guard is
+`bnez $v0,+3; nop; b <epi>; ld $ra` and whose last call ends `b <back to that b>; nop`: `if (p == NULL) { return; }`, then
+`if (f() != 0) { if (g() != 0) { h(); } }` nested (all nested is 16 B short, all early returns 8 B short).
+Example: src/SLES_539.74/func_002C27E0.c, src/SLES_539.74/func_002C8E20.c
+Solved: func_002C27E0 (6th form), func_002C8E20 (9th form) (2026-12-31, Opus sprint)
