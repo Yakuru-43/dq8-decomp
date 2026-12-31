@@ -34,14 +34,15 @@ extern struct Data0029B100 *func_001FFBA0(struct Owner0029B100 *owner,
                                           s32 index);
 extern void func_00296B70(struct Owner0029B100 *owner);
 
+/* In mode 1, puts the unit in state 0x21 with that state's data; the other modes do nothing.
+ * Mode 2 tested something with both outcomes returning 0; the compiler removed the load, so
+ * which field it was (`state` here) is a guess. */
 s32 func_0029B100(struct Owner0029B100 *owner, struct Unit0029B100 *unit)
 {
     struct Sub0029B100 *sub;
-    u8 mode;
 
     sub = &unit->sub;
-    mode = sub->mode;
-    if (mode == 1) {
+    if (sub->mode == 1) {
         sub->state = 0x21;
         sub->data = func_001FFBA0(owner, sub->state);
         sub->f8 = sub->data->b1;
@@ -51,14 +52,14 @@ s32 func_0029B100(struct Owner0029B100 *owner, struct Unit0029B100 *unit)
         sub->f64 = 1;
         return 1;
     }
-    if (mode == 3) {
+    if (sub->mode == 3) {
         return 0;
     }
-    switch (mode) {
-    default:
+    if (sub->mode == 2) {
+        if (sub->state != 0) {
+            return 0;
+        }
         return 0;
-    case 2:
-        break;
     }
     return 0;
 }
