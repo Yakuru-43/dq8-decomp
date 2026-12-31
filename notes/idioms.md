@@ -2837,3 +2837,12 @@ Sign: CLASS reorder+register, score 3, only the two loads of a field-against-fie
 Fix: the left operand is loaded first, so turn the test around: `if (t->limit <= t->count)` instead of `if (t->count >= t->limit)`.
 Example: src/BATTLE/func_00477B00.c
 Solved: func_00477B00 (2nd try, 2026-12-31, Opus sprint)
+
+## Divide by w on a stack vector: `addiu $v1,$sp,0x1C; lwc1 0($v1)` for `w` and `addiu $v1,$sp,0x14` for `y`, mine reads both off `$sp`: repeat `1.0f / v->w`, and keep `y` in a local
+Sign: CLASS structural, 8 B short (score 23), one `div.s` in both. A stack field gets its own address only when the source uses it often enough;
+a `scale` local reads `w` once, and pointers, references, array/struct/union types and dead copies of the result change nothing.
+Fix (.cpp): an inline helper writing `1.0f / v->w` for each component (CW merges the divides; 4 B short after this), with `y` computed
+into a local and stored last: `v->x *= 1.0f / v->w; f32 y = v->y * (1.0f / v->w); v->z *= 1.0f / v->w; v->y = y;`. With `x` in a local
+too, the size is right but `$f3`/`$f4` swap in the `div.s` (score 3).
+Example: src/SLES_539.74/func_0015E7B0.cpp
+Solved: func_0015E7B0 (about 40th form, 2026-12-31, Opus sprint)
