@@ -2823,3 +2823,11 @@ Fix (.cpp): `inline u8 IsPlaying(Effect *e) { if (e->active) { if (e->handle == 
 { return; } ...; return; }`: the `!= 0` gives the `andi`, the early return the likely branches, the last `return;` drops the `b` back.
 Example: src/SLES_539.74/func_0038A160.cpp
 Solved: func_0038A160 (11th form, 2026-12-31, Opus sprint)
+
+## Local byte table read at `idx * 2` and `idx * 2 + 1`, `sll $s1,$a0,1; daddu $s0,$a1` at the entry, mine `daddu $s1,$a1; sll $s0,$a0,1`: an array of two-byte structs
+Sign: CLASS reorder+register, score 6, only `$s0`/`$s1` swapped, with `idx = arg0 * 2;` in a local and `bytes[idx]`, `bytes[idx + 1]`.
+A `u32` copy of the other parameter changes nothing; `index *= 2` on the parameter redoes the `sll` at each use (8 B long).
+Fix: `typedef struct { s8 text; s8 value; } Choice;`, a local struct holding `Choice choice[2];`, read as `table.choice[index].text` and
+`.value` with no index local. Copy it from `extern s8 D[4]` through a cast: an `extern ChoiceTable D` is 24 B short.
+Example: src/SHOP/func_0046C980.c
+Solved: func_0046C980 (3rd form, 2026-12-31, Opus sprint)
