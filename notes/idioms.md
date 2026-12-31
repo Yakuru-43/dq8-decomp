@@ -2864,3 +2864,10 @@ If the two nested counters are then swapped (`$a2`/`$a3`, score 9): `s32 i; s32 
 earlier loop (reusing `i` there keeps the swap).
 Example: src/SLES_539.74/func_001A5C50.c
 Solved: func_001A5C50 (6th round of forms, 2026-12-31, Opus sprint)
+
+## Script argument passed to a call, cursor bumped in the slot (`lw $a0,4($s0); jal; addiu $s0,$s0,8`), mine `jal; lw $a0,4($s0); addiu $s0`: load into a local, bump, then call
+Sign: CLASS reorder+register, score 2, same size, with `id = f(args->value.str); args++;`. `f((args++)->value.str)` is worse: it
+copies the old pointer first (`daddu $v0,$s0`, 4 B long, score 24).
+Fix: `name = args->value.str; args++; id = f(name);`.
+Example: src/SLES_539.74/func_001B83D0.c
+Solved: func_001B83D0 (3rd form, 2026-12-31, Opus sprint)
