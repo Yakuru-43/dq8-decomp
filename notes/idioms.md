@@ -2984,3 +2984,17 @@ Fix: `static inline char *ScriptArg_ToString(ScriptArg *arg) { return arg->value
 and the same for `&args[1]`, in argument order.
 Example: src/SLES_539.74/func_001B9F70.c
 Solved: func_001B9F70 (6th form, 2027-01-01, Opus sprint)
+
+## Two script integers never saved across a call have `$a3`/`$t0` swapped (`lw $t0,4($a0)` first, then `$a3`), mine `$a3` then `$t0`: a `u32` local for the first one
+Sign: CLASS reorder+register, score 8, same size, leaf-style argument registers only. The declaration order, if/else in place of the
+getter, and a local for the third argument change nothing.
+Fix: `u32 motion = ScriptArg_ToInt(&args[0]);` with the getter still returning `s32` (the `$sN` version is func_001C86E0's entry).
+Example: src/SLES_539.74/func_001C3BA0.c
+Solved: func_001C3BA0 (5th form, 2027-01-01, Opus sprint)
+
+## Type 0 body inline after `bnez`, ending `b <X+1>; v0 = 1`, then `beql type,1,<cold>; b <epi>; v0 = 0; X: v0 = 1; b <epi>; ld $ra`, the cold body ending `b <X>; nop`: a `switch` in the `else`, one shared `return 1`
+Sign: CLASS structural, score 34 to 38, 16 to 32 B short, with `if / else if / else return 0`, or an early `return 1;` before the `switch`.
+Fix: `if (type == 0) { A } else { switch (type) { case 1: B; break; default: return 0; } } return 1;`. A call result multiplied by a
+float argument also needs its own local, or the argument is read before the call (`swc1 $f20` in the prologue).
+Example: src/SLES_539.74/func_001C2AD0.c
+Solved: func_001C2AD0 (3rd form, 2027-01-01, Opus sprint)
