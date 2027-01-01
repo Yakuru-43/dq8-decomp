@@ -18,15 +18,15 @@ moved into matching C one at a time. Porting that code to PC is the long-term go
 <!-- progress:start -->
 ```
                  code bytes                                     functions
-SLES_539.74      [████░░░░░░░░░░░░░░░░] 21.9%    526/ 2397 KB   [█████████████░░░░░░░]  64.9%  6231/9606 
+SLES_539.74      [████░░░░░░░░░░░░░░░░] 22.4%    537/ 2397 KB   [█████████████░░░░░░░]  65.5%  6295/9606 
 TITLE (overlay)  [█░░░░░░░░░░░░░░░░░░░]  5.3%      1/   19 KB   [█████████░░░░░░░░░░░]  47.2%    17/36   
-SHOP (overlay)   [██████░░░░░░░░░░░░░░] 31.4%     19/   60 KB   [██████████████░░░░░░]  70.4%   238/338  
-MENU (overlay)   [████░░░░░░░░░░░░░░░░] 19.0%     19/  103 KB   [█████████████░░░░░░░]  63.7%   211/331  
+SHOP (overlay)   [██████░░░░░░░░░░░░░░] 32.2%     19/   60 KB   [██████████████░░░░░░]  71.3%   241/338  
+MENU (overlay)   [████░░░░░░░░░░░░░░░░] 19.3%     20/  103 KB   [█████████████░░░░░░░]  64.4%   213/331  
 CASINO (overlay) [█░░░░░░░░░░░░░░░░░░░]  6.1%      7/  106 KB   [█████████░░░░░░░░░░░]  46.7%    91/195  
-BATTLE (overlay) [█████░░░░░░░░░░░░░░░] 22.8%     33/  143 KB   [█████████████░░░░░░░]  66.0%   403/611  
-ALL game code    [████░░░░░░░░░░░░░░░░] 21.4%    604/ 2828 KB   [█████████████░░░░░░░]  64.7%  7191/11117
+BATTLE (overlay) [█████░░░░░░░░░░░░░░░] 23.7%     34/  143 KB   [█████████████░░░░░░░]  67.3%   411/611  
+ALL game code    [████░░░░░░░░░░░░░░░░] 21.8%    617/ 2828 KB   [█████████████░░░░░░░]  65.4%  7268/11117
 ```
-_(refreshed 2026-12-31 by `tools/readme_progress.py`; only files in the repo count -- `src/*/asmfunc/` is generated asm and uncommitted work is not progress; run `tools/progress.py` for the per-region table)_
+_(refreshed 2027-01-01 by `tools/readme_progress.py`; only files in the repo count -- `src/*/asmfunc/` is generated asm and uncommitted work is not progress; run `tools/progress.py` for the per-region table)_
 <!-- progress:end -->
 
 The SDK regions of the main executable (`sdk_*`, `lib*`, GCC-built) are
