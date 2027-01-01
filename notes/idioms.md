@@ -2879,3 +2879,10 @@ Then the hit test: a `u32` call result instead of a pointer moves the body out o
 an inline helper for the body fixes swapped `$s1`/`$s2` (score 10); `if ((p = f(i)) != 0)` tests `$v0` with the copy in the slot.
 Example: src/SLES_539.74/func_001D0AE0.c
 Solved: func_001D0AE0 (7th form, 2027-01-01, Opus sprint)
+
+## Call result guard `beql r,$zero,<epi>; daddu $v0,$zero,$zero`, mine `bnel r,$zero,+3; ..; b <epi>; v0 = 0` (4 B long): a pointer result, the early return kept
+Sign: CLASS structural, score 26 to 33, every line after the guard shifted by one; the callee is declared `s32`.
+Fix: only the type: declare the callee as returning a pointer and write `if (p == NULL) { return 0; }`. No positive test or
+`switch` needed (the func_00460BA0 entry had not tried this). In func_00203A30 the guard before it, `bnel +3; b <epi>`, stays `s32`.
+Example: src/SLES_539.74/func_00203B90.c, src/SLES_539.74/func_00203A30.c
+Solved: func_00203B90 func_00203A30 (2nd form each, 2027-01-01, Opus sprint)
