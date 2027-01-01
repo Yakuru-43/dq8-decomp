@@ -2886,3 +2886,10 @@ Fix: only the type: declare the callee as returning a pointer and write `if (p =
 `switch` needed (the func_00460BA0 entry had not tried this). In func_00203A30 the guard before it, `bnel +3; b <epi>`, stays `s32`.
 Example: src/SLES_539.74/func_00203B90.c, src/SLES_539.74/func_00203A30.c
 Solved: func_00203B90 func_00203A30 (2nd form each, 2027-01-01, Opus sprint)
+
+## Two null guards share one `return 0` stub, the global loaded between them, the loop's own `return 0` separate: assign inside the `||`
+Sign: CLASS reorder+register, score 1 or 2: `beqz arg,<stub>; sq $s0` / `lw p,D_x` / `beqz p,<stub>; nop`. Split guards give `beql p`
+on the second one; a nested `if (p != 0) { loop }` sends it to the loop's exit; loading `p` before both guards moves the `sq $s0`.
+Fix: `if (name == NULL || (entry = D_x) == NULL) { return NULL; }`, then the loop and its own `return NULL;`.
+Example: src/SLES_539.74/func_00256AA0.c
+Solved: func_00256AA0 (2nd form of the sprint, 2027-01-01, Opus sprint)
