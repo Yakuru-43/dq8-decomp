@@ -2939,3 +2939,10 @@ whose union member is assigned from a zeroed local union (the value is a named u
 values[count];` reloads `count` (4 B long); `values[--count]` matches too, but the lint takes `[--` for a double negation.
 Example: src/SLES_539.74/func_00320E00.cpp
 Solved: func_00320E00 (3rd form, 2027-01-01, Opus sprint)
+
+## Array append: `sll $a1,idx,3; addiu $v1,idx,1; lw $a0,array; sw $v1,count; addu`, mine `addiu; sw count; sll; lw array; addu`: take the slot's address first
+Sign: CLASS reorder+register, score 5, same size, in an inlined "new entry or NULL" helper.
+Fix: `slot = &list->array[list->count]; list->count++; return slot;`. Both `return &list->array[list->count++];` and
+`list->count = index + 1; return &list->array[index];` store the count before the array is loaded.
+Example: src/SLES_539.74/func_00322360.c
+Solved: func_00322360 (3rd form, 2027-01-01, Opus sprint)
