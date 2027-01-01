@@ -2969,3 +2969,10 @@ value in `$a1` already. Declaration order, an inline helper or no locals do not 
 Fix: read the callee's first instructions: if it uses `$a1`/`$a2` unset, add them to its prototype and pass the locals: `f(i, slot, count)`.
 Example: src/CASINO/func_0046C390.cpp
 Solved: func_0046C390 (6th form, 2027-01-01, Opus sprint)
+
+## Count-down loop at `-O4,p`: `addiu $s0,$s0,-1; sll $v1,$s0,3; addu` each pass, mine keeps `i * 8` in an extra saved register (frame 0x10 bigger): index with `i - 1`, then decrement
+Sign: the loop ends `bnez; nop; nop` (so `-O4,p`, see that entry), but with the flag `i--; p = &a[i];` is strength-reduced: score 49, 12 B
+long, `$s3` used. Without the flag the loop is right and the last `nop` is missing. A pointer sum, direct indexing or a `u32` counter do not help.
+Fix: `while (i != 0) { p = &a[i - 1]; i--; ... }`. `&a[--i]` matches too, but the lint reads `--i` as a double negation.
+Example: src/SLES_539.74/func_00102A50.c
+Solved: func_00102A50 (2027-01-01, Opus sprint)
