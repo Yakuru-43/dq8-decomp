@@ -2909,3 +2909,11 @@ Fix (.cpp): `inline bool IsEnd(u32 node) { return !(0 < node); }` and `for (j = 
 The swapped registers were fixed in the same try by the order of the local declarations.
 Example: src/SLES_539.74/func_0026ACA0.cpp
 Solved: func_0026ACA0 (4th form, 2027-01-01, Opus sprint)
+
+## Float clamp to 0..1 kept in `$f12`: `c.le.s $f12,$f0; bc1tl <join>; mov.s $f12,$f0`, then `c.lt.s $f12,$f0; bc1fl +1; mov.s $f12,$f0`: an inline helper with three `return`s
+Sign: CLASS structural, whole function shifted. `if`/`else if (!(x < 1.0f))` on the parameter gives `bc1t +2; nop` for the second test
+(4 B long); a nested ternary, or a helper ending in a ternary, gives `bc1fl +3; b` and an extra `mov.s` (8 B long).
+Fix: `static inline f32 Clamp01(f32 value) { if (value <= 0.0f) { return 0.0f; } if (value < 1.0f) { return value; } return 1.0f; }`, used as
+`rate = Clamp01(rate);`.
+Example: src/SLES_539.74/func_00282700.c
+Solved: func_00282700 (5th form, 2027-01-01, Opus sprint)
