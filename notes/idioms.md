@@ -2962,3 +2962,10 @@ nor does the permuter; moving only the field's local into the block does not eit
 Fix: inside the outer loop's `if`, `s32 item = entry->item; s32 j; for (j = 1; ...)`, both declared there.
 Example: src/SHOP/func_0045F580.c
 Solved: func_0045F580 (2nd form of the sprint, 2027-01-01, Opus sprint)
+
+## Locals live in `$a1`/`$a2` with the loop counter in `$a0`, then a `jal` that only sets `$a0`; mine numbers them `$a0`/`$a1`/`$a2`: the callee takes them as 2nd and 3rd arguments
+Sign: score 9, same size, one register shift through the block. The other arm's call copies `daddu $a1,$a2,$zero` where mine has the
+value in `$a1` already. Declaration order, an inline helper or no locals do not fix it.
+Fix: read the callee's first instructions: if it uses `$a1`/`$a2` unset, add them to its prototype and pass the locals: `f(i, slot, count)`.
+Example: src/CASINO/func_0046C390.cpp
+Solved: func_0046C390 (6th form, 2027-01-01, Opus sprint)
