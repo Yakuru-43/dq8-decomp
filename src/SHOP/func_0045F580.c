@@ -14,10 +14,6 @@ extern s32 func_0045F630(s32 item, s32 number);
 extern ShopEntry *D_003E0A24;
 extern u16 D_003E1988;
 
-static inline s32 GetItem(ShopEntry *entry) {
-    return entry->item;
-}
-
 /* Add up the price of every item in the list, one unit at a time. */
 s32 func_0045F580(void) {
     s32 total = 0;
@@ -26,7 +22,7 @@ s32 func_0045F580(void) {
 
     for (i = 0; i < D_003E1988; i++, entry++) {
         if (0 < entry->count) {
-            s32 item = GetItem(entry);
+            s32 item = entry->item;
             s32 j;
             for (j = 1; j < entry->count + 1; j++) {
                 total += func_0045F630(item, entry->owned + j);
