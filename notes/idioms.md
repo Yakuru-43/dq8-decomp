@@ -2813,3 +2813,61 @@ Fix: `f32 position[4]` for the local and the struct fields, and `inline void Cop
 `CopyVector(position, object->position); CopyVector(entry->position, position);`.
 Example: src/SLES_539.74/func_003579F0.cpp
 Solved: func_003579F0 (6th form or so, 2026-12-31, Opus sprint)
+
+## `beqz a,<cold 0>; lw b; bnel b,$zero,+2; daddiu 1; daddu 0; andi 0xFF; bnel <body>; b <ret>; ld $ra`: an inline `u8` test with three returns, and early returns in the caller
+Sign: an inlined "active and has a handle" test whose 0/1 is built with likely branches, then masked and tested. `return a && b != 0;`
+or `? true : false` gives `sltu`; a caller with nested positive ifs (or `&&`) turns the likely branches into `bnez; nop; b`, and
+its body ends in a `b` back to the return stub (4-8 B long).
+Fix (.cpp): `inline u8 IsPlaying(Effect *e) { if (e->active) { if (e->handle == 0) { return false; } return true; } return false; }`
+(with `s32 handle`; `!= 0` first gives `beql` with the 0 and 1 swapped). In the caller: `if (IsPlaying(e) != 0) { if (f() == 0)
+{ return; } ...; return; }`: the `!= 0` gives the `andi`, the early return the likely branches, the last `return;` drops the `b` back.
+Example: src/SLES_539.74/func_0038A160.cpp
+Solved: func_0038A160 (11th form, 2026-12-31, Opus sprint)
+
+## Local byte table read at `idx * 2` and `idx * 2 + 1`, `sll $s1,$a0,1; daddu $s0,$a1` at the entry, mine `daddu $s1,$a1; sll $s0,$a0,1`: an array of two-byte structs
+Sign: CLASS reorder+register, score 6, only `$s0`/`$s1` swapped, with `idx = arg0 * 2;` in a local and `bytes[idx]`, `bytes[idx + 1]`.
+A `u32` copy of the other parameter changes nothing; `index *= 2` on the parameter redoes the `sll` at each use (8 B long).
+Fix: `typedef struct { s8 text; s8 value; } Choice;`, a local struct holding `Choice choice[2];`, read as `table.choice[index].text` and
+`.value` with no index local. Copy it from `extern s8 D[4]` through a cast: an `extern ChoiceTable D` is 24 B short.
+Example: src/SHOP/func_0046C980.c
+Solved: func_0046C980 (3rd form, 2026-12-31, Opus sprint)
+
+## `lh $v1,limit; lw $v0,count; slt $at,$v0,$v1; beql $at,$zero`, mine loads `count` first (same size, both registers swapped): write the limit on the left
+Sign: CLASS reorder+register, score 3, only the two loads of a field-against-field compare and its `slt` differ.
+Fix: the left operand is loaded first, so turn the test around: `if (t->limit <= t->count)` instead of `if (t->count >= t->limit)`.
+Example: src/BATTLE/func_00477B00.c
+Solved: func_00477B00 (2nd try, 2026-12-31, Opus sprint)
+
+## Divide by w on a stack vector: `addiu $v1,$sp,0x1C; lwc1 0($v1)` for `w` and `addiu $v1,$sp,0x14` for `y`, mine reads both off `$sp`: repeat `1.0f / v->w`, and keep `y` in a local
+Sign: CLASS structural, 8 B short (score 23), one `div.s` in both. A stack field gets its own address only when the source uses it often enough;
+a `scale` local reads `w` once, and pointers, references, array/struct/union types and dead copies of the result change nothing.
+Fix (.cpp): an inline helper writing `1.0f / v->w` for each component (CW merges the divides; 4 B short after this), with `y` computed
+into a local and stored last: `v->x *= 1.0f / v->w; f32 y = v->y * (1.0f / v->w); v->z *= 1.0f / v->w; v->y = y;`. With `x` in a local
+too, the size is right but `$f3`/`$f4` swap in the `div.s` (score 3).
+Example: src/SLES_539.74/func_0015E7B0.cpp
+Solved: func_0015E7B0 (about 40th form, 2026-12-31, Opus sprint)
+
+## All of a record's fields loaded before the index range test (`bltz idx; lw flags` in the slot), mine the same size with the fields' registers and loads in another order: an inline setter taking the values
+Sign: CLASS reorder+register; a record walk whose arm loads `idx`, `low`, `high` and only then tests `0 <= idx < N` and stores `high | low`
+in a slot. Reading the fields into function-level locals gives the right size, but the loads, the `or` and the walkers' bumps are ordered wrong.
+Fix: one `static inline void SetX(Table *t, s32 index, s32 low, s32 high)` per arm with the range test and stores inside, called with
+`rec->index, rec->low, rec->high`, and typed slot arrays. Keep `if (type == 0) {..} else if (type == 1) {..}`: a `switch` gave `beql`.
+Walkers bumped counter first: `for (...; i++, rec++)`. If the two then swap registers, swap their declarations (here `rec` before `i`).
+Example: src/SLES_539.74/func_0016E080.c
+Solved: func_0016E080 (4th form, 2026-12-31, Opus sprint)
+
+## `mtc1 $zero,$f0` before a clear loop that only does `sw $zero`, then `swc1 $f0` to two fields after it, mine `sw $zero` for those too (4 B short): the array members cleared in the loop are floats
+Sign: CLASS structural, score 32. The loop's stores look like integers, so the draft types the arrays `s32`. A `0.0f` local, a chained
+assignment, an inline setter and a zero set inside the loop change nothing while the arrays are `s32`.
+Fix: type the arrays `f32` and store `0.0f` in them; the stores in the loop are still `sw $zero`, and the fields after it get the `swc1`.
+If the two nested counters are then swapped (`$a2`/`$a3`, score 9): `s32 i; s32 j;` in that order, and a separate counter for an
+earlier loop (reusing `i` there keeps the swap).
+Example: src/SLES_539.74/func_001A5C50.c
+Solved: func_001A5C50 (6th round of forms, 2026-12-31, Opus sprint)
+
+## Script argument passed to a call, cursor bumped in the slot (`lw $a0,4($s0); jal; addiu $s0,$s0,8`), mine `jal; lw $a0,4($s0); addiu $s0`: load into a local, bump, then call
+Sign: CLASS reorder+register, score 2, same size, with `id = f(args->value.str); args++;`. `f((args++)->value.str)` is worse: it
+copies the old pointer first (`daddu $v0,$s0`, 4 B long, score 24).
+Fix: `name = args->value.str; args++; id = f(name);`.
+Example: src/SLES_539.74/func_001B83D0.c
+Solved: func_001B83D0 (3rd form, 2026-12-31, Opus sprint)
