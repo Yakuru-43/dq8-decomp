@@ -2931,3 +2931,11 @@ Fix: `s32 j; Record *used; s32 i; Record *record;`, then `record = G; used = rec
 `record` in the second. The same declarations with `i` in both loops score 11.
 Example: src/SLES_539.74/func_002A18D0.c
 Solved: func_002A18D0 (about 11th form, 2027-01-01, Opus sprint)
+
+## Stack pop into a field: 8-byte record copied `lwc1/lwc1/swc1/swc1` to the stack, then `lw/lwc1/sw/swc1` to the field, the empty arm zeroing a word at `N($sp)` and reloading it: an inline `Pop()` returning the struct
+Sign: CLASS structural, score 21. With one local `Value value` filled on both arms, the copy through the stack is folded away.
+Fix: two returns in the inline: `if (count > 0) { s32 top = count - 1; count = top; return values[top]; }`, then a local `Value`
+whose union member is assigned from a zeroed local union (the value is a named union, `f32` first). `count--; return
+values[count];` reloads `count` (4 B long); `values[--count]` matches too, but the lint takes `[--` for a double negation.
+Example: src/SLES_539.74/func_00320E00.cpp
+Solved: func_00320E00 (3rd form, 2027-01-01, Opus sprint)
