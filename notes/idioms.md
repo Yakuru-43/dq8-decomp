@@ -2917,3 +2917,9 @@ Fix: `static inline f32 Clamp01(f32 value) { if (value <= 0.0f) { return 0.0f; }
 `rate = Clamp01(rate);`.
 Example: src/SLES_539.74/func_00282700.c
 Solved: func_00282700 (5th form, 2027-01-01, Opus sprint)
+
+## `void` loop over an inlined checked getter, back edge `bnez $v1,<body>; nop` with `lw $a1,N($s1)` at the top of the body, mine `bnel $v1,$zero,<body+1>; lw`: `break`, not `return`
+Sign: CLASS structural, 4 B short, score 37 (everything after the loop entry is shifted one word). The null element ends the loop.
+Fix: `part = GetPart(list, i); if (part == NULL) { break; }` instead of `{ return; }`, even though nothing follows the loop.
+Example: src/SLES_539.74/func_00287CE0.c
+Solved: func_00287CE0 (2nd try, 2027-01-01, Opus sprint)
