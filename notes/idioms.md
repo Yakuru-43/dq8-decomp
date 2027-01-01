@@ -2923,3 +2923,11 @@ Sign: CLASS structural, 4 B short, score 37 (everything after the loop entry is 
 Fix: `part = GetPart(list, i); if (part == NULL) { break; }` instead of `{ return; }`, even though nothing follows the loop.
 Example: src/SLES_539.74/func_00287CE0.c
 Solved: func_00287CE0 (2nd try, 2027-01-01, Opus sprint)
+
+## Two loops over the same array, base pointer, its copy and the counter rotated (`lw $a1; daddu $a2,$zero; daddu $a3,$a1`, mine `$a3`/`$a1`/`$a2`): a second counter for the second loop
+Sign: CLASS reorder+register, score 11 to 13, same size, `$a1`-`$a3` only. With one `i` shared by both loops, no order tried
+(about 10) of the `used`, `i`, `record` declarations matched, although the original uses one register for both counters.
+Fix: `s32 j; Record *used; s32 i; Record *record;`, then `record = G; used = record;`, `i` and `used` in the first loop, `j` and
+`record` in the second. The same declarations with `i` in both loops score 11.
+Example: src/SLES_539.74/func_002A18D0.c
+Solved: func_002A18D0 (about 11th form, 2027-01-01, Opus sprint)
