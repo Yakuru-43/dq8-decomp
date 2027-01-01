@@ -2955,3 +2955,10 @@ Fix (.cpp): type the field `u32` and cast it to a pointer only in the getter use
 getter: inside the state member its zero jumps to the join (score 1). A field read again after a `jal` needs the call result in a local.
 Example: src/SLES_539.74/func_00375850.cpp
 Solved: func_00375850 (11th form, 2027-01-01, Opus sprint)
+
+## Nested loop, a field read before the inner loop and the inner counter have `$s0`/`$s1` swapped (`lh $s1,0($s3); addiu $s0,$zero,1`, mine `lh $s0`/`$s1`): declare both locals in the inner block
+Sign: CLASS reorder+register, score 6, same size. With the two locals declared at the top of the function, no order or type changes it,
+nor does the permuter; moving only the field's local into the block does not either.
+Fix: inside the outer loop's `if`, `s32 item = entry->item; s32 j; for (j = 1; ...)`, both declared there.
+Example: src/SHOP/func_0045F580.c
+Solved: func_0045F580 (2nd form of the sprint, 2027-01-01, Opus sprint)
