@@ -2901,3 +2901,11 @@ Fix: `if (a != NULL && b != 0) { return 1; } return 0;` in the helper, and a `Mo
 after the test (CW reuses the tested load). Both were changed in one try, not tested apart.
 Example: src/SLES_539.74/func_002636B0.c
 Solved: func_002636B0 (2nd try, 2027-01-01, Opus sprint)
+
+## List walk tested at the top, `sltu $v1,$zero,p; xori $v1,$v1,0x1; bnez <next>; nop; lw; slt $at,j,n; beqz $at,<next>`, outer increments cold after the loop's exit `b`: an inline `IsEnd()` and the count in one `&&` loop condition
+Sign: CLASS structural. `if (IsEnd(p)) { break; } if (j >= n) { break; }` in the body has the right blocks but folds the first test
+to `beqz p` (8 B short); `!IsEnd(p)` alone as the condition, with the count as a `break`, tests at the bottom (28 B short).
+Fix (.cpp): `inline bool IsEnd(u32 node) { return !(0 < node); }` and `for (j = 0; !IsEnd((u32)node) && j < n; j++) { ...; node = node->next; }`.
+The swapped registers were fixed in the same try by the order of the local declarations.
+Example: src/SLES_539.74/func_0026ACA0.cpp
+Solved: func_0026ACA0 (4th form, 2027-01-01, Opus sprint)
