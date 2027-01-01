@@ -2976,3 +2976,11 @@ long, `$s3` used. Without the flag the loop is right and the last `nop` is missi
 Fix: `while (i != 0) { p = &a[i - 1]; i--; ... }`. `&a[--i]` matches too, but the lint reads `--i` as a double negation.
 Example: src/SLES_539.74/func_00102A50.c
 Solved: func_00102A50 (2027-01-01, Opus sprint)
+
+## Two script string arguments kept across calls have `$s0`/`$s1` swapped (`lw $s0,0xC($a0)`, `lw $s1,4($a0)`), mine the other way: read both through an inline getter
+Sign: CLASS reorder+register, score 8, same size; the first argument shares its register with a later call result. Swapping the two
+declarations swaps the load order, not the registers.
+Fix: `static inline char *ScriptArg_ToString(ScriptArg *arg) { return arg->value.s; }`, then `char *name = ScriptArg_ToString(&args[0]);`
+and the same for `&args[1]`, in argument order.
+Example: src/SLES_539.74/func_001B9F70.c
+Solved: func_001B9F70 (6th form, 2027-01-01, Opus sprint)
