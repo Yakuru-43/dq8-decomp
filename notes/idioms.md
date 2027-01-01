@@ -2871,3 +2871,11 @@ copies the old pointer first (`daddu $v0,$s0`, 4 B long, score 24).
 Fix: `name = args->value.str; args++; id = f(name);`.
 Example: src/SLES_539.74/func_001B83D0.c
 Solved: func_001B83D0 (3rd form, 2026-12-31, Opus sprint)
+
+## `void`, one-shot flag arm first (`bnel flag,1,<loop>; i = 0; sw $zero; b <epi>; ld $ra`), then a loop over calls whose exit goes `b <back to that b>; nop` and whose hit body is cold: the loop in the `!=` arm, the clear in the `else`
+Sign: CLASS structural, score 33, 12 B short, with `if (flag == 1) { flag = 0; return; }` before the loop. Putting the loop first,
+`if (flag != 1) { for (...) ... } else { flag = 0; }`, gives the back branch (score 27, 4 B short).
+Then the hit test: a `u32` call result instead of a pointer moves the body out of line with its own copy of `i++` (score 16);
+an inline helper for the body fixes swapped `$s1`/`$s2` (score 10); `if ((p = f(i)) != 0)` tests `$v0` with the copy in the slot.
+Example: src/SLES_539.74/func_001D0AE0.c
+Solved: func_001D0AE0 (7th form, 2027-01-01, Opus sprint)
