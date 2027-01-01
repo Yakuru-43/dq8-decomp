@@ -2147,7 +2147,7 @@ segments:
       - [0xC5DD0, c, func_001C5DD0]
       - [0xC5EB0, c, func_001C5EB0]
       - [0xC5F50, c, func_001C5F50]
-      - [0xC5FD0, asm, game_1C5FD0]
+      - [0xC5FD0, c, func_001C5FD0]
       - [0xC6120, c, func_001C6120]
       - [0xC6270, c, func_001C6270]
       - [0xC6350, c, func_001C6350]
