@@ -2946,3 +2946,12 @@ Fix: `slot = &list->array[list->count]; list->count++; return slot;`. Both `retu
 `list->count = index + 1; return &list->array[index];` store the count before the array is loaded.
 Example: src/SLES_539.74/func_00322360.c
 Solved: func_00322360 (3rd form, 2027-01-01, Opus sprint)
+
+## Inlined 1/2/0 state test kept whole (`lw $v0,0(p); bnel $v0,$zero,<join>; v0 = 1; lw; beql <join>; v0 = 0; v0 = 2; <join>: beql $v0,$zero`), then the same field loaded again into `$a0`; mine threads the returns past the join or keeps one load: an integer field, and a local pointer in the member
+Sign: CLASS structural, score 35 to 38, arms of the state test laid out cold. With the field typed as a pointer it is `beql` to a cold arm.
+Fix (.cpp): type the field `u32` and cast it to a pointer only in the getter used afterwards (`Block *getFree() const { return
+(Block *)pool->free; }`, whose test has to stay a pointer's); in the state member copy the owner's pointer first, `Pool *p = pool; if (p->free
+!= 0) { return 1; } ...`. Without `p` the field is loaded once (score 10). The null test on the pool is in the caller, through an inline
+getter: inside the state member its zero jumps to the join (score 1). A field read again after a `jal` needs the call result in a local.
+Example: src/SLES_539.74/func_00375850.cpp
+Solved: func_00375850 (11th form, 2027-01-01, Opus sprint)
