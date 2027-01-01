@@ -2893,3 +2893,11 @@ on the second one; a nested `if (p != 0) { loop }` sends it to the loop's exit; 
 Fix: `if (name == NULL || (entry = D_x) == NULL) { return NULL; }`, then the loop and its own `return NULL;`.
 Example: src/SLES_539.74/func_00256AA0.c
 Solved: func_00256AA0 (2nd form of the sprint, 2027-01-01, Opus sprint)
+
+## Inlined "both fields set" test, `beqz a,<cold>; nop; ..; beqz b,<cold>; nop; addiu $v0,$zero,1` with one `b <back>; v0 = 0` stub at the end, mine has the zero in the first `beqz` slot (4 B short): two returns in the helper
+Sign: CLASS structural, score 38, with `return a != NULL && b != 0;` in the `static inline`. The pointer tested first stays in a
+register (`$a2`) for the loop after the test, where mine reloads it on each pass.
+Fix: `if (a != NULL && b != 0) { return 1; } return 0;` in the helper, and a `Model *model = ...;` local in the caller, assigned
+after the test (CW reuses the tested load). Both were changed in one try, not tested apart.
+Example: src/SLES_539.74/func_002636B0.c
+Solved: func_002636B0 (2nd try, 2027-01-01, Opus sprint)
