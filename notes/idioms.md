@@ -3039,3 +3039,17 @@ and a `switch` on `n` gives the `beq +3` form (score 31).
 Fix: `if (n != 4) { return 0; } else { ...; return 1; }`.
 Example: src/SLES_539.74/func_002398F0.c
 Solved: func_002398F0 (6th form, 2027-01-02, Opus sprint)
+
+## Two search loops in the two arms of an `if`, the second loop's index and hoisted count in each other's register (`lb $a0; daddu $a2,$zero,$zero`, mine `$a2`/`$a0`): locals declared in each arm
+Sign: CLASS reorder+register, score 5, same size, first loop right. One `i` and one `entry` shared by both loops keep the swap,
+whatever their declaration order, with or without a `count` local.
+Fix: declare `Entry *entry = table; s32 i = 0;` inside each arm, `while (i < Count()) { ...; i++; entry++; }` (`i++` first puts
+the cursor's `addiu` in the back edge's delay slot).
+Example: src/SLES_539.74/func_00253180.cpp
+Solved: func_00253180 (3rd form, 2027-01-02, Opus sprint)
+
+## `void` tail `beql p,$zero,<cold>; sh $zero,0(out)`, hot arm ending `b +2; sw`, then `sh $zero,2(out)` falling into `ld $ra`, mine has the last `sh` after a `b <ret>; ld $ra` and a `b` back: early `return;`, no `else`
+Sign: CLASS structural, score 13, 4 B long, with `if (p) { f(p); *out = h; } else { out->a = 0; out->b = 0; }`.
+Fix: `if (p) { f(p); *out = h; return; } out->a = 0; out->b = 0;`.
+Example: src/SLES_539.74/func_0024F040.c
+Solved: func_0024F040 (2nd form, 2027-01-02, Opus sprint)
