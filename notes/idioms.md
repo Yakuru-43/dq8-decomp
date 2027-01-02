@@ -3012,3 +3012,10 @@ Fix (.cpp): `static inline u8 IsEmpty(u32 name) { return (name != 0) ^ 1; }` and
 with `p` a local holding the field (reading `entry->name` again gives a second `lw`).
 Example: src/SLES_539.74/func_001FA870.cpp
 Solved: func_001FA870 (about 10th form, 2027-01-02, Opus sprint)
+
+## Call result compared with a saved register, `beq $v0,$s3`, mine `beq $s3,$v0` (score 1): the call result in a local
+Sign: CLASS reorder+register, score 1, the only differing word is the `beq`/`bne` after a `jal`. Swapping the operands in C
+(`f(x) != value` or `value != f(x)`) changes nothing.
+Fix: `result = f(x); if (result != value) { ... }`.
+Example: src/SLES_539.74/func_00204040.c
+Solved: func_00204040 (3rd form, 2027-01-02, Opus sprint)
