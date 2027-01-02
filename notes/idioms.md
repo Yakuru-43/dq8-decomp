@@ -3053,3 +3053,11 @@ Sign: CLASS structural, score 13, 4 B long, with `if (p) { f(p); *out = h; } els
 Fix: `if (p) { f(p); *out = h; return; } out->a = 0; out->b = 0;`.
 Example: src/SLES_539.74/func_0024F040.c
 Solved: func_0024F040 (2nd form, 2027-01-02, Opus sprint)
+
+## Failure arm last, `daddu $v0,$zero,$zero; b <back>; sw $zero` branching back to the hot path's `b <epi>; ld $ra`, the first guard's own `b <epi>; v0 = 0` before it, mine falls into `ld $ra` (8 B short): guards in the function, the work in an inline helper
+Sign: CLASS structural, score 14, with everything in one function. The same guards nested as `if (active) { ... } else { return 0; }`
+around the helper, or the second guard moved into it, give the backward branch but put the guard's zero last (4 B short).
+Fix: `if (p->active == 0) { return 0; } if (id == NULL) { return 0; } return Start(p, id);`, where the `static inline s32`
+helper does the calls and ends `if (f() == 0) { a = 0; b = 0; return 0; } return 1;`.
+Example: src/SLES_539.74/func_00263500.c
+Solved: func_00263500 (6th form, 2027-01-02, Opus sprint)
