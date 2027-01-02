@@ -2946,3 +2946,55 @@ Fix: `slot = &list->array[list->count]; list->count++; return slot;`. Both `retu
 `list->count = index + 1; return &list->array[index];` store the count before the array is loaded.
 Example: src/SLES_539.74/func_00322360.c
 Solved: func_00322360 (3rd form, 2027-01-01, Opus sprint)
+
+## Inlined 1/2/0 state test kept whole (`lw $v0,0(p); bnel $v0,$zero,<join>; v0 = 1; lw; beql <join>; v0 = 0; v0 = 2; <join>: beql $v0,$zero`), then the same field loaded again into `$a0`; mine threads the returns past the join or keeps one load: an integer field, and a local pointer in the member
+Sign: CLASS structural, score 35 to 38, arms of the state test laid out cold. With the field typed as a pointer it is `beql` to a cold arm.
+Fix (.cpp): type the field `u32` and cast it to a pointer only in the getter used afterwards (`Block *getFree() const { return
+(Block *)pool->free; }`, whose test has to stay a pointer's); in the state member copy the owner's pointer first, `Pool *p = pool; if (p->free
+!= 0) { return 1; } ...`. Without `p` the field is loaded once (score 10). The null test on the pool is in the caller, through an inline
+getter: inside the state member its zero jumps to the join (score 1). A field read again after a `jal` needs the call result in a local.
+Example: src/SLES_539.74/func_00375850.cpp
+Solved: func_00375850 (11th form, 2027-01-01, Opus sprint)
+
+## Nested loop, a field read before the inner loop and the inner counter have `$s0`/`$s1` swapped (`lh $s1,0($s3); addiu $s0,$zero,1`, mine `lh $s0`/`$s1`): declare both locals in the inner block
+Sign: CLASS reorder+register, score 6, same size. With the two locals declared at the top of the function, no order or type changes it,
+nor does the permuter; moving only the field's local into the block does not either.
+Fix: inside the outer loop's `if`, `s32 item = entry->item; s32 j; for (j = 1; ...)`, both declared there.
+Example: src/SHOP/func_0045F580.c
+Solved: func_0045F580 (2nd form of the sprint, 2027-01-01, Opus sprint)
+
+## Locals live in `$a1`/`$a2` with the loop counter in `$a0`, then a `jal` that only sets `$a0`; mine numbers them `$a0`/`$a1`/`$a2`: the callee takes them as 2nd and 3rd arguments
+Sign: score 9, same size, one register shift through the block. The other arm's call copies `daddu $a1,$a2,$zero` where mine has the
+value in `$a1` already. Declaration order, an inline helper or no locals do not fix it.
+Fix: read the callee's first instructions: if it uses `$a1`/`$a2` unset, add them to its prototype and pass the locals: `f(i, slot, count)`.
+Example: src/CASINO/func_0046C390.cpp
+Solved: func_0046C390 (6th form, 2027-01-01, Opus sprint)
+
+## Count-down loop at `-O4,p`: `addiu $s0,$s0,-1; sll $v1,$s0,3; addu` each pass, mine keeps `i * 8` in an extra saved register (frame 0x10 bigger): index with `i - 1`, then decrement
+Sign: the loop ends `bnez; nop; nop` (so `-O4,p`, see that entry), but with the flag `i--; p = &a[i];` is strength-reduced: score 49, 12 B
+long, `$s3` used. Without the flag the loop is right and the last `nop` is missing. A pointer sum, direct indexing or a `u32` counter do not help.
+Fix: `while (i != 0) { p = &a[i - 1]; i--; ... }`. `&a[--i]` matches too, but the lint reads `--i` as a double negation.
+Example: src/SLES_539.74/func_00102A50.c
+Solved: func_00102A50 (2027-01-01, Opus sprint)
+
+## Two script string arguments kept across calls have `$s0`/`$s1` swapped (`lw $s0,0xC($a0)`, `lw $s1,4($a0)`), mine the other way: read both through an inline getter
+Sign: CLASS reorder+register, score 8, same size; the first argument shares its register with a later call result. Swapping the two
+declarations swaps the load order, not the registers.
+Fix: `static inline char *ScriptArg_ToString(ScriptArg *arg) { return arg->value.s; }`, then `char *name = ScriptArg_ToString(&args[0]);`
+and the same for `&args[1]`, in argument order.
+Example: src/SLES_539.74/func_001B9F70.c
+Solved: func_001B9F70 (6th form, 2027-01-01, Opus sprint)
+
+## Two script integers never saved across a call have `$a3`/`$t0` swapped (`lw $t0,4($a0)` first, then `$a3`), mine `$a3` then `$t0`: a `u32` local for the first one
+Sign: CLASS reorder+register, score 8, same size, leaf-style argument registers only. The declaration order, if/else in place of the
+getter, and a local for the third argument change nothing.
+Fix: `u32 motion = ScriptArg_ToInt(&args[0]);` with the getter still returning `s32` (the `$sN` version is func_001C86E0's entry).
+Example: src/SLES_539.74/func_001C3BA0.c
+Solved: func_001C3BA0 (5th form, 2027-01-01, Opus sprint)
+
+## Type 0 body inline after `bnez`, ending `b <X+1>; v0 = 1`, then `beql type,1,<cold>; b <epi>; v0 = 0; X: v0 = 1; b <epi>; ld $ra`, the cold body ending `b <X>; nop`: a `switch` in the `else`, one shared `return 1`
+Sign: CLASS structural, score 34 to 38, 16 to 32 B short, with `if / else if / else return 0`, or an early `return 1;` before the `switch`.
+Fix: `if (type == 0) { A } else { switch (type) { case 1: B; break; default: return 0; } } return 1;`. A call result multiplied by a
+float argument also needs its own local, or the argument is read before the call (`swc1 $f20` in the prologue).
+Example: src/SLES_539.74/func_001C2AD0.c
+Solved: func_001C2AD0 (3rd form, 2027-01-01, Opus sprint)
