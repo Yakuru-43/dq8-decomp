@@ -2998,3 +2998,9 @@ Fix: `if (type == 0) { A } else { switch (type) { case 1: B; break; default: ret
 float argument also needs its own local, or the argument is read before the call (`swc1 $f20` in the prologue).
 Example: src/SLES_539.74/func_001C2AD0.c
 Solved: func_001C2AD0 (3rd form, 2027-01-01, Opus sprint)
+
+## Memberwise copy of a sub-struct, array source built in two steps (`addiu $v1,$s0,0x10; addiu $a2,$v1,0xC`), mine one `addiu $a2,$s0,0x1C`: a local pointer to the sub-struct
+Sign: CLASS structural, 4 B short, with `*table = motion->table;` (C++ class with a constructor, see "A struct copy done member by member").
+Fix: `Table *from = &motion->table; *table = *from;`. The scalars still load straight from `$s0`.
+Example: src/SLES_539.74/func_001E9010.cpp
+Solved: func_001E9010 (2nd form, 2027-01-02, Opus sprint)
