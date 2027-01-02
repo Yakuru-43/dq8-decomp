@@ -3075,3 +3075,19 @@ in each test and in the `return`; the compiler then takes its address first.
 Fix: `value = values[1];` right after the call, and use `value` in the tests and the `return`.
 Example: src/SLES_539.74/func_002BFA60.c
 Solved: func_002BFA60 (2nd form, 2027-01-02, Opus sprint)
+
+## `beql x,K,J; daddiu $v1,$zero,N` chain on constants, join ending `jr $ra; sb`, mine ends `sb; jr $ra; nop` (4 B long): a `switch` in an inline `u8` helper
+Sign: CLASS structural, score 3 (score 6 when the last test is also inverted to `bnel`), with the chain written as early
+`return`s in the helper or as `else if` arms. The `switch` written in the function itself stores in every arm (276 B).
+Fix: `static inline u8 Find(u32 key) { switch (key) { case A: return 1; ... default: return 12; } }`, the cases in the
+reverse of the order the asm compares them. The `u8` return gives the `daddiu`.
+Example: src/SLES_539.74/func_002F6570.c
+Solved: func_002F6570 (7th form, 2027-01-02, Opus sprint)
+
+## `void`, `beqz $v0,<else>; nop` then `jal g; daddu $a0,$sN` in the else arm, mine `beql $v0,$zero,<else>; daddu $a0,$sN` and `jal g; nop`: early returns around the one nested guard
+Sign: CLASS structural, score 3, same size. `if (part != NULL && part->data != NULL)` around the body, `if`/`else` in either
+order, a bare test, an inline helper for the else arm and an unprototyped callee all keep the `beql`.
+Fix: `if (part == NULL) { return; }`, then `if (part->data != NULL) { ... }` around the rest, with `return;` at the end of the
+first arm and `if (sprites == NULL) { return; }` before the last stores (changed together, not tried one by one).
+Example: src/SLES_539.74/func_002D5FF0.c
+Solved: func_002D5FF0 (7th form, 2027-01-02, Opus sprint)
