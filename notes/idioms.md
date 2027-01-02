@@ -3032,3 +3032,10 @@ Fix: an inline base-constructor step sets `vtbl`, then the caller sets it again 
 Use it only where the class has a base; say in a comment when the base's vtable is not known.
 Example: src/SLES_539.74/func_00230DE0.c
 Solved: func_00230DE0 (3rd form, 2027-01-02, Opus sprint)
+
+## Argument-count guard `bne n,K,<stub>` with the body inline and `stub: b <epi>; v0 = 0` laid out before the cold store arms, mine has the zero last (4 B short) or `beq +3; b <epi>` first: `!=` guard with the body in its `else`
+Sign: CLASS structural, score 21, with `if (n == 4) { ...; return 1; } else { return 0; }`. A result local misses too,
+and a `switch` on `n` gives the `beq +3` form (score 31).
+Fix: `if (n != 4) { return 0; } else { ...; return 1; }`.
+Example: src/SLES_539.74/func_002398F0.c
+Solved: func_002398F0 (6th form, 2027-01-02, Opus sprint)
