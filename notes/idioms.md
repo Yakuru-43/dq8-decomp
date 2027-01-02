@@ -3019,3 +3019,16 @@ Sign: CLASS reorder+register, score 1, the only differing word is the `beq`/`bne
 Fix: `result = f(x); if (result != value) { ... }`.
 Example: src/SLES_539.74/func_00204040.c
 Solved: func_00204040 (3rd form, 2027-01-02, Opus sprint)
+
+## Local `char` array filled through its address (`addiu $v1,$sp,0x8C; sb $v0,0($v1); sb $v0,1($v1)`), mine `sb $v0,0x8C($sp)`: a cursor local
+Sign: CLASS structural, 4 B short, the `addiu` of the array's address is at the top of the function.
+Fix: `char *cursor = prefix;` declared before the other initialised locals, stores through `cursor[0]`, `cursor[1]`; pass `prefix` itself to the call.
+Example: src/SLES_539.74/func_00237220.c
+Solved: func_00237220 (2nd form, 2027-01-02, Opus sprint)
+
+## Vptr of a stack object stored through its own address (`addiu $v1,$sp,0xF8; sw $v0,0($v1)`), mine `sw $v0,0xF8($sp)`: the vptr is set twice
+Sign: CLASS structural, 4 B short, the stored value is a vtable. One store folds, directly or in an inline helper.
+Fix: an inline base-constructor step sets `vtbl`, then the caller sets it again (same value: see the "addressed fields are set twice" entry).
+Use it only where the class has a base; say in a comment when the base's vtable is not known.
+Example: src/SLES_539.74/func_00230DE0.c
+Solved: func_00230DE0 (3rd form, 2027-01-02, Opus sprint)
