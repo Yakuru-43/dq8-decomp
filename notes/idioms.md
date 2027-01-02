@@ -3004,3 +3004,11 @@ Sign: CLASS structural, 4 B short, with `*table = motion->table;` (C++ class wit
 Fix: `Table *from = &motion->table; *table = *from;`. The scalars still load straight from `$s0`.
 Example: src/SLES_539.74/func_001E9010.cpp
 Solved: func_001E9010 (2nd form, 2027-01-02, Opus sprint)
+
+## Inlined search loop, `sltu $v1,$zero,p; xori $v1,$v1,0x1; andi $v1,$v1,0xFF; bnez <next>; nop; beqz p,<next>`, `<next>: b <test>; i++` cold at the end: an inline `u8` test ending in `^ 1`, tested bare
+Sign: CLASS structural. An inline `bool` compared with `false` has the `andi` but keeps the increment inline (`bnel` back edge, 16 B short);
+`!IsEmpty(p)` with `return !(0 < p);` (`bool` or `u8`) has 4 B missing, the size of the `andi`.
+Fix (.cpp): `static inline u8 IsEmpty(u32 name) { return (name != 0) ^ 1; }` and `if (!IsEmpty((u32)p) && p != NULL && f(p, name) == 0) { return entry; }`,
+with `p` a local holding the field (reading `entry->name` again gives a second `lw`).
+Example: src/SLES_539.74/func_001FA870.cpp
+Solved: func_001FA870 (about 10th form, 2027-01-02, Opus sprint)
