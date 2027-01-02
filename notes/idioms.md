@@ -2998,3 +2998,96 @@ Fix: `if (type == 0) { A } else { switch (type) { case 1: B; break; default: ret
 float argument also needs its own local, or the argument is read before the call (`swc1 $f20` in the prologue).
 Example: src/SLES_539.74/func_001C2AD0.c
 Solved: func_001C2AD0 (3rd form, 2027-01-01, Opus sprint)
+
+## Memberwise copy of a sub-struct, array source built in two steps (`addiu $v1,$s0,0x10; addiu $a2,$v1,0xC`), mine one `addiu $a2,$s0,0x1C`: a local pointer to the sub-struct
+Sign: CLASS structural, 4 B short, with `*table = motion->table;` (C++ class with a constructor, see "A struct copy done member by member").
+Fix: `Table *from = &motion->table; *table = *from;`. The scalars still load straight from `$s0`.
+Example: src/SLES_539.74/func_001E9010.cpp
+Solved: func_001E9010 (2nd form, 2027-01-02, Opus sprint)
+
+## Inlined search loop, `sltu $v1,$zero,p; xori $v1,$v1,0x1; andi $v1,$v1,0xFF; bnez <next>; nop; beqz p,<next>`, `<next>: b <test>; i++` cold at the end: an inline `u8` test ending in `^ 1`, tested bare
+Sign: CLASS structural. An inline `bool` compared with `false` has the `andi` but keeps the increment inline (`bnel` back edge, 16 B short);
+`!IsEmpty(p)` with `return !(0 < p);` (`bool` or `u8`) has 4 B missing, the size of the `andi`.
+Fix (.cpp): `static inline u8 IsEmpty(u32 name) { return (name != 0) ^ 1; }` and `if (!IsEmpty((u32)p) && p != NULL && f(p, name) == 0) { return entry; }`,
+with `p` a local holding the field (reading `entry->name` again gives a second `lw`).
+Example: src/SLES_539.74/func_001FA870.cpp
+Solved: func_001FA870 (about 10th form, 2027-01-02, Opus sprint)
+
+## Call result compared with a saved register, `beq $v0,$s3`, mine `beq $s3,$v0` (score 1): the call result in a local
+Sign: CLASS reorder+register, score 1, the only differing word is the `beq`/`bne` after a `jal`. Swapping the operands in C
+(`f(x) != value` or `value != f(x)`) changes nothing.
+Fix: `result = f(x); if (result != value) { ... }`.
+Example: src/SLES_539.74/func_00204040.c
+Solved: func_00204040 (3rd form, 2027-01-02, Opus sprint)
+
+## Local `char` array filled through its address (`addiu $v1,$sp,0x8C; sb $v0,0($v1); sb $v0,1($v1)`), mine `sb $v0,0x8C($sp)`: a cursor local
+Sign: CLASS structural, 4 B short, the `addiu` of the array's address is at the top of the function.
+Fix: `char *cursor = prefix;` declared before the other initialised locals, stores through `cursor[0]`, `cursor[1]`; pass `prefix` itself to the call.
+Example: src/SLES_539.74/func_00237220.c
+Solved: func_00237220 (2nd form, 2027-01-02, Opus sprint)
+
+## Vptr of a stack object stored through its own address (`addiu $v1,$sp,0xF8; sw $v0,0($v1)`), mine `sw $v0,0xF8($sp)`: the vptr is set twice
+Sign: CLASS structural, 4 B short, the stored value is a vtable. One store folds, directly or in an inline helper.
+Fix: an inline base-constructor step sets `vtbl`, then the caller sets it again (same value: see the "addressed fields are set twice" entry).
+Use it only where the class has a base; say in a comment when the base's vtable is not known.
+Example: src/SLES_539.74/func_00230DE0.c
+Solved: func_00230DE0 (3rd form, 2027-01-02, Opus sprint)
+
+## Argument-count guard `bne n,K,<stub>` with the body inline and `stub: b <epi>; v0 = 0` laid out before the cold store arms, mine has the zero last (4 B short) or `beq +3; b <epi>` first: `!=` guard with the body in its `else`
+Sign: CLASS structural, score 21, with `if (n == 4) { ...; return 1; } else { return 0; }`. A result local misses too,
+and a `switch` on `n` gives the `beq +3` form (score 31).
+Fix: `if (n != 4) { return 0; } else { ...; return 1; }`.
+Example: src/SLES_539.74/func_002398F0.c
+Solved: func_002398F0 (6th form, 2027-01-02, Opus sprint)
+
+## Two search loops in the two arms of an `if`, the second loop's index and hoisted count in each other's register (`lb $a0; daddu $a2,$zero,$zero`, mine `$a2`/`$a0`): locals declared in each arm
+Sign: CLASS reorder+register, score 5, same size, first loop right. One `i` and one `entry` shared by both loops keep the swap,
+whatever their declaration order, with or without a `count` local.
+Fix: declare `Entry *entry = table; s32 i = 0;` inside each arm, `while (i < Count()) { ...; i++; entry++; }` (`i++` first puts
+the cursor's `addiu` in the back edge's delay slot).
+Example: src/SLES_539.74/func_00253180.cpp
+Solved: func_00253180 (3rd form, 2027-01-02, Opus sprint)
+
+## `void` tail `beql p,$zero,<cold>; sh $zero,0(out)`, hot arm ending `b +2; sw`, then `sh $zero,2(out)` falling into `ld $ra`, mine has the last `sh` after a `b <ret>; ld $ra` and a `b` back: early `return;`, no `else`
+Sign: CLASS structural, score 13, 4 B long, with `if (p) { f(p); *out = h; } else { out->a = 0; out->b = 0; }`.
+Fix: `if (p) { f(p); *out = h; return; } out->a = 0; out->b = 0;`.
+Example: src/SLES_539.74/func_0024F040.c
+Solved: func_0024F040 (2nd form, 2027-01-02, Opus sprint)
+
+## Failure arm last, `daddu $v0,$zero,$zero; b <back>; sw $zero` branching back to the hot path's `b <epi>; ld $ra`, the first guard's own `b <epi>; v0 = 0` before it, mine falls into `ld $ra` (8 B short): guards in the function, the work in an inline helper
+Sign: CLASS structural, score 14, with everything in one function. The same guards nested as `if (active) { ... } else { return 0; }`
+around the helper, or the second guard moved into it, give the backward branch but put the guard's zero last (4 B short).
+Fix: `if (p->active == 0) { return 0; } if (id == NULL) { return 0; } return Start(p, id);`, where the `static inline s32`
+helper does the calls and ends `if (f() == 0) { a = 0; b = 0; return 0; } return 1;`.
+Example: src/SLES_539.74/func_00263500.c
+Solved: func_00263500 (6th form, 2027-01-02, Opus sprint)
+
+## `void` guard on a loaded field, `beqz v,+3; b <X>; nop`, the body ending `X: b <epi>; ld $ra` with its cold block after it, mine `bnez v,<epi>` and a later one-instruction `if` cold instead of `beql +1`: a `switch` with `case 0:` and an empty `default:`
+Sign: CLASS structural, score 41, 4 B long, with an early `return;`, a positive `if`, or the body in an inline `void` helper. A bare
+test, or a `return;` at the end of the body, gives the right size but not the guard (score 34).
+Fix: `switch (model->state) { case 0: ...; break; default: break; }` around the whole body.
+Example: src/SLES_539.74/func_0029F6B0.c
+Solved: func_0029F6B0 (6th form, 2027-01-02, Opus sprint)
+
+## Word of a stack struct filled by a call, `lw $v0,0x24($sp)`, then compared twice and returned, mine `addiu $v0,$sp,0x24; lw $v0,0($v0)`: read it into a local
+Sign: CLASS structural, score 30, 4 B long, every later branch shifted by one word. The draft names the field (`out.item`)
+in each test and in the `return`; the compiler then takes its address first.
+Fix: `value = values[1];` right after the call, and use `value` in the tests and the `return`.
+Example: src/SLES_539.74/func_002BFA60.c
+Solved: func_002BFA60 (2nd form, 2027-01-02, Opus sprint)
+
+## `beql x,K,J; daddiu $v1,$zero,N` chain on constants, join ending `jr $ra; sb`, mine ends `sb; jr $ra; nop` (4 B long): a `switch` in an inline `u8` helper
+Sign: CLASS structural, score 3 (score 6 when the last test is also inverted to `bnel`), with the chain written as early
+`return`s in the helper or as `else if` arms. The `switch` written in the function itself stores in every arm (276 B).
+Fix: `static inline u8 Find(u32 key) { switch (key) { case A: return 1; ... default: return 12; } }`, the cases in the
+reverse of the order the asm compares them. The `u8` return gives the `daddiu`.
+Example: src/SLES_539.74/func_002F6570.c
+Solved: func_002F6570 (7th form, 2027-01-02, Opus sprint)
+
+## `void`, `beqz $v0,<else>; nop` then `jal g; daddu $a0,$sN` in the else arm, mine `beql $v0,$zero,<else>; daddu $a0,$sN` and `jal g; nop`: early returns around the one nested guard
+Sign: CLASS structural, score 3, same size. `if (part != NULL && part->data != NULL)` around the body, `if`/`else` in either
+order, a bare test, an inline helper for the else arm and an unprototyped callee all keep the `beql`.
+Fix: `if (part == NULL) { return; }`, then `if (part->data != NULL) { ... }` around the rest, with `return;` at the end of the
+first arm and `if (sprites == NULL) { return; }` before the last stores (changed together, not tried one by one).
+Example: src/SLES_539.74/func_002D5FF0.c
+Solved: func_002D5FF0 (7th form, 2027-01-02, Opus sprint)
