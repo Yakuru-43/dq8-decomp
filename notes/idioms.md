@@ -3061,3 +3061,10 @@ Fix: `if (p->active == 0) { return 0; } if (id == NULL) { return 0; } return Sta
 helper does the calls and ends `if (f() == 0) { a = 0; b = 0; return 0; } return 1;`.
 Example: src/SLES_539.74/func_00263500.c
 Solved: func_00263500 (6th form, 2027-01-02, Opus sprint)
+
+## `void` guard on a loaded field, `beqz v,+3; b <X>; nop`, the body ending `X: b <epi>; ld $ra` with its cold block after it, mine `bnez v,<epi>` and a later one-instruction `if` cold instead of `beql +1`: a `switch` with `case 0:` and an empty `default:`
+Sign: CLASS structural, score 41, 4 B long, with an early `return;`, a positive `if`, or the body in an inline `void` helper. A bare
+test, or a `return;` at the end of the body, gives the right size but not the guard (score 34).
+Fix: `switch (model->state) { case 0: ...; break; default: break; }` around the whole body.
+Example: src/SLES_539.74/func_0029F6B0.c
+Solved: func_0029F6B0 (6th form, 2027-01-02, Opus sprint)
