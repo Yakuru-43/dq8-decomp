@@ -1675,7 +1675,7 @@ segments:
       - [0xA6450, c, func_001A6450]
       - [0xA6580, asm, game_1A6580]
       - [0xA6660, c, func_001A6660]
-      - [0xA6710, asm, game_1A6710]
+      - [0xA6710, c, func_001A6710]
       - [0xA67D0, c, func_001A67D0]
       - [0xA6890, c, func_001A6890]
       - [0xA6910, c, func_001A6910]
