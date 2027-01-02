@@ -3068,3 +3068,10 @@ test, or a `return;` at the end of the body, gives the right size but not the gu
 Fix: `switch (model->state) { case 0: ...; break; default: break; }` around the whole body.
 Example: src/SLES_539.74/func_0029F6B0.c
 Solved: func_0029F6B0 (6th form, 2027-01-02, Opus sprint)
+
+## Word of a stack struct filled by a call, `lw $v0,0x24($sp)`, then compared twice and returned, mine `addiu $v0,$sp,0x24; lw $v0,0($v0)`: read it into a local
+Sign: CLASS structural, score 30, 4 B long, every later branch shifted by one word. The draft names the field (`out.item`)
+in each test and in the `return`; the compiler then takes its address first.
+Fix: `value = values[1];` right after the call, and use `value` in the tests and the `return`.
+Example: src/SLES_539.74/func_002BFA60.c
+Solved: func_002BFA60 (2nd form, 2027-01-02, Opus sprint)
